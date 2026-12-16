@@ -20,7 +20,7 @@ struct FeedbackPanel: View {
                     TextField(model.tr("Expected result", "Expected result"), text: $expected, axis: .vertical).textFieldStyle(.roundedBorder)
                     TextField(model.tr("Actual result", "Actual result"), text: $actual, axis: .vertical).textFieldStyle(.roundedBorder)
                     Toggle(model.tr("Include environment and 20 recent application events", "Include environment and 20 recent application events"), isOn: $diagnostics)
-                    Text(model.tr("报告先在本地生成，常见凭证和 SteamID 会被遮盖。请检查预览后再自行分享；此版本未配置反馈接收服务器。", "Reports are generated locally with common credentials and SteamIDs redacted. Review before sharing. No feedback server is configured.")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Reports are generated locally with common credentials and SteamIDs redacted. Review before sharing. No feedback server is configured.", "Reports are generated locally with common credentials and SteamIDs redacted. Review before sharing. No feedback server is configured.")).font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Button(model.tr("Generate preview", "Generate preview")) { generate() }.disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                         Button(model.tr("Export Markdown…", "Export Markdown…")) { export() }.disabled(preview.isEmpty)

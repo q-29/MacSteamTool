@@ -15,7 +15,7 @@ struct ImportPreview: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if session.automatic {
-                        Label(session.complete ? model.tr("待确认导入，尚未入库", "Awaiting confirmation; not yet imported") : model.tr("内容缺失或待核实，请补齐并重新检查后入库", "Content missing or unverified; complete the check before importing"), systemImage: "info.circle").foregroundStyle(Palette.amber)
+                        Label(session.complete ? model.tr("Awaiting confirmation; not yet imported", "Awaiting confirmation; not yet imported") : model.tr("Content missing or unverified; complete the check before importing", "Content missing or unverified; complete the check before importing"), systemImage: "info.circle").foregroundStyle(Palette.amber)
                         ForEach(session.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                     }
                     ForEach(session.plan.documents, id: \.appID) { doc in
@@ -34,8 +34,8 @@ struct ImportPreview: View {
                         ForEach(Array(session.plan.warnings.enumerated()), id: \.offset) { _, warning in Text("• " + warning).font(.system(size: 12)).foregroundStyle(.secondary).textSelection(.enabled) }
                     }
                     ImportCheckLog(lines: session.checkLog)
-                    Label(model.tr("入库后自动检查内容平台，Windows 游戏使用所选兼容层。需要重启 Steam 时会提示，已有单独设置保留。", "After import, Windows games use your selected translation backend. You will be prompted if Steam needs to restart; individual choices are preserved."), systemImage: "arrow.triangle.branch").font(.caption).foregroundStyle(.secondary)
-                    Text(model.tr("原始 Lua 会保留，游戏配置由本程序自动管理。修改前备份，可在“存档与备份”中还原。", "Original Lua files are retained and game configuration is managed automatically. Changed files are backed up for restoration.")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    Label(model.tr("After import, Windows games use your selected translation backend. You will be prompted if Steam needs to restart; individual choices are preserved.", "After import, Windows games use your selected translation backend. You will be prompted if Steam needs to restart; individual choices are preserved."), systemImage: "arrow.triangle.branch").font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Original Lua files are retained and game configuration is managed automatically. Changed files are backed up for restoration.", "Original Lua files are retained and game configuration is managed automatically. Changed files are backed up for restoration.")).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
             Divider()
@@ -114,18 +114,18 @@ struct GameDetailView: View {
                         Text(model.tr("Workshop downloads", "Workshop downloads")).font(.subheadline.bold())
                         Spacer()
                         Button(model.tr("Repair Workshop key", "Repair Workshop key")) {
-                            model.run(model.tr("补齐工坊仓库密钥", "Repair Workshop depot key")) {
+                            model.run(model.tr("Repair Workshop depot key", "Repair Workshop depot key")) {
                                 do {
                                 let record = try WorkshopKeys.repair(appID: game.id, paths: model.paths)
                                 if record != nil { model.needsRestart = true }
                                 model.refresh()
-                                workshopStatus = record == nil ? model.tr("密钥已存在，无需更改。若刚补齐过，请先重启 Steam；仍失败时查看工坊日志。", "Key already present. Restart Steam if it was recently repaired; check Workshop logs if downloads still fail.") : model.tr("已备份并补齐 Lua 与 macSteam 配置。退出游戏并重启 Steam 后，在下载页重试；下载结果以 Steam 为准。", "Lua and macSteam configuration backed up and repaired. Exit games, restart Steam, then retry in Downloads; Steam reports the download result.")
+                                workshopStatus = record == nil ? model.tr("Key already present. Restart Steam if it was recently repaired; check Workshop logs if downloads still fail.", "Key already present. Restart Steam if it was recently repaired; check Workshop logs if downloads still fail.") : model.tr("Lua and macSteam configuration backed up and repaired. Exit games, restart Steam, then retry in Downloads; Steam reports the download result.", "Lua and macSteam configuration backed up and repaired. Exit games, restart Steam, then retry in Downloads; Steam reports the download result.")
                                 if let url = game.luaURL { lua = try FileStore.text(url); original = lua }
                                 } catch { workshopStatus = error.localizedDescription; throw error }
                             }
                         }.disabled(model.busy || lua != original)
                     }
-                    Text(model.tr("用于已订阅但报“缺少解密密钥”的下载。只使用该游戏已有 Lua 或本机缓存中的密钥；不会取消订阅或清空 Mod。", "For subscribed downloads reporting a missing decryption key. Uses this game's Lua or local key cache; preserves subscriptions and existing mods.")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("For subscribed downloads reporting a missing decryption key. Uses this game's Lua or local key cache; preserves subscriptions and existing mods.", "For subscribed downloads reporting a missing decryption key. Uses this game's Lua or local key cache; preserves subscriptions and existing mods.")).font(.caption).foregroundStyle(.secondary)
                     if !workshopStatus.isEmpty { Text(workshopStatus).font(.caption).textSelection(.enabled) }
                 }
             }
@@ -137,7 +137,7 @@ struct GameDetailView: View {
             HStack {
                 Text(model.tr("DLC and depot data", "DLC and depot data")).font(.headline); Spacer()
                 Button(model.tr("Query latest", "Query latest")) {
-                    model.run(model.tr("查询 DLC 与 Depot", "Query DLC and depots")) { info = try await model.api.appInfo(game.id) }
+                    model.run(model.tr("Query DLC and depots", "Query DLC and depots")) { info = try await model.api.appInfo(game.id) }
                 }.disabled(model.busy)
                 Button(model.tr("Complete DLC…", "Complete DLC…")) { dismiss(); model.generate(game.id, dlc: true, existing: game) }.disabled(model.busy)
             }
@@ -148,8 +148,8 @@ struct GameDetailView: View {
                     }
                 }
                 Text("DLC · \(info.dlc.count)").font(.headline)
-                ForEach(info.dlc, id: \.self) { id in HStack { Text("AppID \(String(id))"); Spacer(); Pill(text: game.dlcIDs.contains(id) ? model.tr("已在清单", "In manifest") : model.tr("未入库", "Missing"), color: game.dlcIDs.contains(id) ? Palette.green : Palette.amber) }.font(.system(size: 12)) }
-            } else { Text(model.tr("点击查询以对照当前 Lua 与 Steam 公开数据。", "Query to compare this Lua file with Steam's published data.")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                ForEach(info.dlc, id: \.self) { id in HStack { Text("AppID \(String(id))"); Spacer(); Pill(text: game.dlcIDs.contains(id) ? model.tr("In manifest", "In manifest") : model.tr("Missing", "Missing"), color: game.dlcIDs.contains(id) ? Palette.green : Palette.amber) }.font(.system(size: 12)) }
+            } else { Text(model.tr("Query to compare this Lua file with Steam's published data.", "Query to compare this Lua file with Steam's published data.")).font(.system(size: 12)).foregroundStyle(.secondary) }
         }
     }
     private var luaView: some View {
@@ -158,19 +158,19 @@ struct GameDetailView: View {
             HStack {
                 Menu(model.tr("Write version pins to Lua", "Write version pins to Lua")) {
                     Button(model.tr("Use installed versions", "Use installed versions")) {
-                        do { guard let depots = game.installed?.depots, !depots.isEmpty else { throw AppFailure("未找到已安装的 depot 清单 / No installed depot manifests found") }; lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(depots).raw } catch { model.fail(error) }
+                        do { guard let depots = game.installed?.depots, !depots.isEmpty else { throw AppFailure("No installed depot manifests found") }; lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(depots).raw } catch { model.fail(error) }
                     }
                     Button(model.tr("Use latest public versions", "Use latest public versions")) {
-                        model.run(model.tr("查询版本", "Query versions")) { let info = try await model.api.appInfo(game.id); lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(Dictionary(uniqueKeysWithValues: info.depots.filter { !$0.manifest.isEmpty }.map { ($0.id, $0.manifest) })).raw }
+                        model.run(model.tr("Query versions", "Query versions")) { let info = try await model.api.appInfo(game.id); lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(Dictionary(uniqueKeysWithValues: info.depots.filter { !$0.manifest.isEmpty }.map { ($0.id, $0.manifest) })).raw }
                     }
                     Button(model.tr("Remove version pins", "Remove version pins")) { do { lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(nil).raw } catch { model.fail(error) } }
                 }
                 Spacer()
                 Button(model.tr("Save and sync", "Save and sync")) {
-                    model.run(model.tr("保存 Lua", "Save Lua")) { try model.service.saveLua(lua, game: game); original = lua; model.needsRestart = true; model.refresh() }
+                    model.run(model.tr("Save Lua", "Save Lua")) { try model.service.saveLua(lua, game: game); original = lua; model.needsRestart = true; model.refresh() }
                 }.buttonStyle(.borderedProminent).disabled(lua == original || model.busy)
             }
-            Text(model.tr("版本锁定需在运行环境安装 MacSteamTool Manifest 扩展，并在清单管理缓存对应 Manifest。支持 ARM64 Steam build 1792618285 的 public 分支；保存后约 1 秒刷新，正在进行的下载需停止后重试。", "Version pins require the MacSteamTool Manifest extension and the matching cached manifest. Supports the public branch on ARM64 Steam build 1792618285. Refreshes within about one second; stop and retry an active download.")).font(.system(size: 11)).foregroundStyle(Palette.amber)
+            Text(model.tr("Version pins require the MacSteamTool Manifest extension and the matching cached manifest. Supports the public branch on ARM64 Steam build 1792618285. Refreshes within about one second; stop and retry an active download.", "Version pins require the MacSteamTool Manifest extension and the matching cached manifest. Supports the public branch on ARM64 Steam build 1792618285. Refreshes within about one second; stop and retry an active download.")).font(.system(size: 11)).foregroundStyle(Palette.amber)
         }
     }
 }
@@ -182,7 +182,7 @@ struct ManifestPage: View {
     @ViewState<Bool> private var showsTools = false
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PageHeader(title: model.tr("Manifest manager", "Manifest manager"), subtitle: model.tr("按游戏查看本地清单，展开游戏可找到对应文件。", "Browse local manifests by game. Expand a game to see its files.")) {
+            PageHeader(title: model.tr("Manifest manager", "Manifest manager"), subtitle: model.tr("Browse local manifests by game. Expand a game to see its files.", "Browse local manifests by game. Expand a game to see its files.")) {
                 Button(model.tr("Open cache folder", "Open cache folder")) { model.openFolder(model.paths.depotCache) }
                 Button(model.tr("Import files", "Import files")) { model.chooseImport() }.buttonStyle(.borderedProminent).disabled(model.busy)
             }
@@ -190,7 +190,7 @@ struct ManifestPage: View {
                 HStack {
                     Label(model.tr("Fetch manifests and monitor downloads", "Fetch manifests and monitor downloads"), systemImage: "arrow.down.circle")
                     if model.monitorRunning || model.hubMonitorRunning {
-                        Pill(text: model.tr("监听中", "Monitoring"), color: Palette.green)
+                        Pill(text: model.tr("Monitoring", "Monitoring"), color: Palette.green)
                     }
                 }
             }
@@ -211,8 +211,8 @@ struct ManifestPage: View {
                         else { Button(model.tr("Start monitoring", "Start monitoring")) { model.startManifestMonitor(source: source) }.buttonStyle(.borderedProminent) }
                     }
                     Text(source == "hub" ? model.hubMonitorStatus : model.monitorStatus).font(.caption)
-                    Text(model.tr("成功", "Completed") + " \(source == "hub" ? model.hubMonitorCompleted : model.monitorCompleted) · " + model.tr("失败", "Failed") + " \(source == "hub" ? model.hubMonitorFailed : model.monitorFailed)").font(.caption)
-                    Text(model.tr("仅处理已启用游戏的新请求。两个来源保留各自状态，启动一个会停止另一个；关闭窗口继续监听，退出应用后停止。", "Handles new requests for enabled games. Each source keeps its own status; starting one stops the other; monitoring continues with the window closed and stops when the app quits.")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Completed", "Completed") + " \(source == "hub" ? model.hubMonitorCompleted : model.monitorCompleted) · " + model.tr("Failed", "Failed") + " \(source == "hub" ? model.hubMonitorFailed : model.monitorFailed)").font(.caption)
+                    Text(model.tr("Handles new requests for enabled games. Each source keeps its own status; starting one stops the other; monitoring continues with the window closed and stops when the app quits.", "Handles new requests for enabled games. Each source keeps its own status; starting one stops the other; monitoring continues with the window closed and stops when the app quits.")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Panel {
@@ -222,7 +222,7 @@ struct ManifestPage: View {
                     TextField("ManifestID", text: $manifest).textFieldStyle(.roundedBorder)
                     Button(model.tr("Fetch", "Fetch")) { if let id = TextUtil.validID(depot) { model.repairManifest(depot: id, manifest: manifest) } }.buttonStyle(.borderedProminent).disabled(model.busy || TextUtil.validID(depot) == nil || UInt64(manifest) == nil)
                 }
-                Text(model.tr("下载源可在设置中修改；只在格式与 CRC 校验通过后写入。", "Configure the source in Settings. Files are written only after format and CRC validation.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Configure the source in Settings. Files are written only after format and CRC validation.", "Configure the source in Settings. Files are written only after format and CRC validation.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }

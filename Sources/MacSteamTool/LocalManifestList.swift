@@ -21,20 +21,20 @@ struct LocalManifestList: View {
             HStack {
                 Text(model.tr("Local manifests", "Local manifests")).font(.headline)
                 if let catalog {
-                    Text(model.tr("\(catalog.games.count) 款游戏 · \(catalog.fileCount) 份清单",
+                    Text(model.tr("\(catalog.games.count) games · \(catalog.fileCount) manifests",
                                   "\(catalog.games.count) games · \(catalog.fileCount) manifests"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let catalog, !catalog.games.isEmpty {
-                    TextField(model.tr("搜索游戏名或 AppID", "Search by game or AppID"), text: $search)
+                    TextField(model.tr("Search by game or AppID", "Search by game or AppID"), text: $search)
                         .textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                 }
             }
             if let catalog {
                 if catalog.fileCount == 0 {
                     EmptyMessage(icon: "tray", title: model.tr("No cached manifests", "No cached manifests"),
-                                 detail: model.tr("Steam 缓存或手动导入的清单会显示在这里。", "Manifests cached by Steam or imported from a file appear here."))
+                                 detail: model.tr("Manifests cached by Steam or imported from a file appear here.", "Manifests cached by Steam or imported from a file appear here."))
                 } else {
                     gameRows(catalog)
                 }
@@ -77,7 +77,7 @@ private struct ManifestGroupRow: View {
             ForEach(entries) { entry in
                 HStack {
                     Text(entry.file.lastPathComponent).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-                    if entry.shared { Pill(text: model.tr("共享", "Shared")) }
+                    if entry.shared { Pill(text: model.tr("Shared", "Shared")) }
                     Spacer()
                     Button(model.tr("Show in Finder", "Show in Finder")) { model.reveal(entry.file) }
                         .controlSize(.small)
@@ -89,7 +89,7 @@ private struct ManifestGroupRow: View {
                 Text(title).font(.body.weight(.semibold))
                 if let appID { Text("AppID \(String(appID))").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
-                Text(model.tr("\(entries.count) 份清单", "\(entries.count) manifests"))
+                Text(model.tr("\(entries.count) manifests", "\(entries.count) manifests"))
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(.vertical, 5)
         }

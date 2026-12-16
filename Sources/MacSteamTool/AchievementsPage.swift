@@ -16,7 +16,7 @@ struct AchievementsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageHeader(title: model.title(.achievements), subtitle: model.tr("选择游戏，查看已解锁的成就或编辑解锁状态。", "Choose a game to view its achievements and edit their unlock status.")) {
+            PageHeader(title: model.title(.achievements), subtitle: model.tr("Choose a game to view its achievements and edit their unlock status.", "Choose a game to view its achievements and edit their unlock status.")) {
                 Button(model.tr("Statistics & playtime", "Statistics & playtime")) { showStatistics = true }
                     .popover(isPresented: $showStatistics) { StatisticsSettings() }
                 Button { showPreparation.toggle() } label: {
@@ -28,7 +28,7 @@ struct AchievementsPage: View {
                 HStack {
                     Label(model.tr("Games", "Games"), systemImage: "gamecontroller").font(.headline)
                     Spacer()
-                    TextField(model.tr("搜索游戏名称或 AppID", "Search games by name or AppID"), text: $search)
+                    TextField(model.tr("Search games by name or AppID", "Search games by name or AppID"), text: $search)
                         .textFieldStyle(.roundedBorder).frame(width: 235)
                 }
                 Divider()
@@ -41,7 +41,7 @@ struct AchievementsPage: View {
                 if matches.isEmpty {
                     if TextUtil.validID(query) == nil {
                         EmptyMessage(icon: "gamecontroller", title: query.isEmpty ? model.tr("Your library is empty", "Your library is empty") : model.tr("No matching games", "No matching games"),
-                                     detail: model.tr("可输入完整 AppID 打开游戏的成就。", "Enter a full AppID to open a game's achievements."))
+                                     detail: model.tr("Enter a full AppID to open a game's achievements.", "Enter a full AppID to open a game's achievements."))
                     }
                 } else {
                     LazyVStack(spacing: 0) {
@@ -68,7 +68,7 @@ struct AchievementsPage: View {
             }
             Spacer()
             if let progress = model.achievementProgress[game.id] {
-                Text(model.tr("上次读取 · 已解锁 \(progress.unlocked)/\(progress.total)", "Last read · \(progress.unlocked)/\(progress.total) unlocked"))
+                Text(model.tr("Last read · \(progress.unlocked)/\(progress.total) unlocked", "Last read · \(progress.unlocked)/\(progress.total) unlocked"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button(model.tr("Manage achievements…", "Manage achievements…")) { model.openAchievementEditor(for: game) }
@@ -87,7 +87,7 @@ struct AchievementsPage: View {
                     model.savePreferences()
                 })).disabled(model.busy)
             }
-            Text(model.tr("Steam 登录后读取成就定义，退出后备份并启用。成就仍需在游戏中获得或手动解锁。", "Fetch definitions after Steam sign-in, then back up and enable them after Steam exits. Achievements can be earned in game or unlocked manually."))
+            Text(model.tr("Fetch definitions after Steam sign-in, then back up and enable them after Steam exits. Achievements can be earned in game or unlocked manually.", "Fetch definitions after Steam sign-in, then back up and enable them after Steam exits. Achievements can be earned in game or unlocked manually."))
                 .font(.caption).foregroundStyle(.secondary)
             if !model.automaticAchievementsStatus.isEmpty {
                 Text(model.automaticAchievementsStatus).font(.caption).textSelection(.enabled)
@@ -113,12 +113,12 @@ private struct StatisticsSettings: View {
             TextField(model.tr("Statistics AppIDs, separated by commas", "Statistics AppIDs, separated by commas"), text: $settings.statsApps)
             Toggle(model.tr("Sync achievements and statistics", "Sync achievements and statistics"), isOn: $settings.syncAchievements)
             Toggle(model.tr("Track and sync playtime", "Track and sync playtime"), isOn: $settings.syncPlaytime)
-            Text(model.tr("退出 Steam 后保存，下次启动 Steam 时生效。", "Quit Steam to save. Changes apply the next time Steam starts."))
+            Text(model.tr("Quit Steam to save. Changes apply the next time Steam starts.", "Quit Steam to save. Changes apply the next time Steam starts."))
                 .font(.caption).foregroundStyle(.secondary)
             if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
             Button(model.tr("Save statistics settings", "Save statistics settings")) {
                 do {
-                    guard !SteamProcesses.isRunning else { throw AppFailure("请先退出 Steam / Quit Steam before saving") }
+                    guard !SteamProcesses.isRunning else { throw AppFailure("Quit Steam before saving") }
                     try settings.save(paths: model.paths)
                     model.needsRestart = true
                     model.refresh()

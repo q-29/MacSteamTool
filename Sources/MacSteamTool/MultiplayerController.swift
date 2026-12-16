@@ -146,7 +146,7 @@ import MacSteamToolCore
             handle(event, sdk)
         }
         guard running, me != 0 else { return }
-        if roomCall != 0, now - roomStarted > 25 { fail("Steam 房间请求超时 / Room request timed out") }
+        if roomCall != 0, now - roomStarted > 25 { fail("Room request timed out") }
         if listCall != 0, now - listStarted > 20 {
             listCall = 0
             state.lobbyRefreshing = false
@@ -172,7 +172,7 @@ import MacSteamToolCore
     func connect(host: Bool) {
         guard let sdk, me != 0, !state.active, tcp == nil, lan == nil, roomCall == 0 else { return }
         guard let p = UInt16(port), p > 0, let b = UInt16(bindPort), b > 0, roomName.utf8.count <= 128 else {
-            failure = "请检查端口和房间名称 / Invalid room settings"
+            failure = "Invalid room settings"
             return
         }
         failure = nil
@@ -195,15 +195,15 @@ import MacSteamToolCore
                 beginTransport()
                 return
             case nil:
-                failure = "无效房间或 Steam ID / Invalid Steam ID"
+                failure = "Invalid Steam ID"
                 return
             }
         }
         if roomCall == 0 {
-            fail("Steam 房间请求失败 / Room request failed")
+            fail("Room request failed")
         } else {
             starting = true
-            state.status = "正在进入房间 / Opening room"
+            state.status = "Opening room"
         }
     }
     func joinLobby(_ id: String) {
@@ -252,7 +252,7 @@ import MacSteamToolCore
             roomCall = 0
             starting = false
             guard e.lobby != 0 else {
-                fail("Steam 未能创建或加入房间 / Lobby request rejected")
+                fail("Lobby request rejected")
                 return
             }
             requestedLobby = nil
@@ -260,7 +260,7 @@ import MacSteamToolCore
             lobby = e.lobby
             hostID = sdk.api.owner(lobby)
             guard hostID != 0 else {
-                fail("房主已离开 / Owner unavailable")
+                fail("Owner unavailable")
                 return
             }
             if creating {
@@ -283,7 +283,7 @@ import MacSteamToolCore
         case MP_CHANGED.rawValue:
             if lobby != 0 && e.lobby == lobby {
                 guard sdk.api.owner(lobby) == hostID else {
-                    fail("房主已离开 / Host left")
+                    fail("Host left")
                     return
                 }
                 refreshMembers()
@@ -316,7 +316,7 @@ import MacSteamToolCore
         case MP_SESSION_FAILED.rawValue:
             direct.remove(e.peer)
             lan?.remove(e.peer)
-            if e.peer == hostID && hostID != me { fail("与房主的连接已断开 / Host disconnected") }
+            if e.peer == hostID && hostID != me { fail("Host disconnected") }
         case MP_KICKED.rawValue: if lobby == e.lobby { disconnect() }
         case MP_STEAM_LOST.rawValue:
             resetSteamSession()

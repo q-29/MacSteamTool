@@ -18,16 +18,16 @@ struct RootView: View {
                     Text("/").foregroundStyle(.tertiary)
                     Text(model.title(model.page)).foregroundStyle(.secondary)
                     Spacer()
-                    if model.testing { Pill(text: "隔离测试环境", color: .orange) }
+                    if model.testing { Pill(text: "Isolated test environment", color: .orange) }
                     Circle().fill(model.steamRunning ? Palette.green : .secondary.opacity(0.4)).frame(width: 6, height: 6)
-                    Text(model.steamRunning ? model.tr("Steam 运行中", "Steam running") : model.tr("Steam 未运行", "Steam stopped")).foregroundStyle(.secondary)
+                    Text(model.steamRunning ? model.tr("Steam running", "Steam running") : model.tr("Steam stopped", "Steam stopped")).foregroundStyle(.secondary)
                     Button { model.refresh() } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.plain).help(model.tr("Refresh", "Refresh"))
                 }.font(.system(size: 11)).padding(.horizontal, 30).padding(.vertical, 18)
                     .background(WindowHeaderBackground())
                 if model.needsRestart {
                     HStack {
                         Image(systemName: "arrow.triangle.2.circlepath")
-                        Text(model.tr("入库配置已更新，重启 Steam 后检查游戏库。", "Library configuration updated. Restart Steam to apply."))
+                        Text(model.tr("Library configuration updated. Restart Steam to apply.", "Library configuration updated. Restart Steam to apply."))
                         Spacer(); Button(model.tr("Restart Steam", "Restart Steam")) { model.restartSteam() }.disabled(model.busy)
                     }.font(.system(size: 12)).padding(12).background(Palette.accent.opacity(0.08)).padding(.horizontal, 30)
                 }
@@ -134,7 +134,7 @@ struct RootView: View {
             if model.busy { ProgressView().controlSize(.mini); Text(model.progress).lineLimit(1); Spacer(); if model.canCancelOperation { Button(model.tr("Cancel", "Cancel")) { model.cancel() }.buttonStyle(.plain) } }
             else {
                 Image(systemName: "checkmark.circle").foregroundStyle(Palette.green)
-                Text(model.eventLog.first ?? model.tr("已读取本地 Steam 游戏库", "Local Steam library loaded")).lineLimit(1)
+                Text(model.eventLog.first ?? model.tr("Local Steam library loaded", "Local Steam library loaded")).lineLimit(1)
                 Spacer(); Text(model.lastRefresh.formatted(date: .omitted, time: .shortened)).foregroundStyle(.tertiary)
             }
         }.font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 30).padding(.vertical, 12).background(.background)
@@ -151,28 +151,28 @@ struct LibraryPage: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            PageHeader(title: model.tr("Your games. One library.", "Your games. One library."), subtitle: model.tr("管理 Lua 清单，连接原生 Steam 与 Windows 游戏。", "Manage Lua manifests for native Steam and Windows games.")) {
+            PageHeader(title: model.tr("Your games. One library.", "Your games. One library."), subtitle: model.tr("Manage Lua manifests for native Steam and Windows games.", "Manage Lua manifests for native Steam and Windows games.")) {
                 Button { model.chooseImport() } label: { Label(model.tr("Import manifests", "Import manifests"), systemImage: "plus").padding(.horizontal, 6).padding(.vertical, 5) }.buttonStyle(.borderedProminent).disabled(model.busy)
             }
             HStack(spacing: 15) {
-                metric(model.tr("全部游戏", "ALL GAMES"), count: model.games.count, icon: "square.stack.3d.up", color: Palette.accent)
-                metric(model.tr("已启用", "ENABLED"), count: model.games.filter(\.enabled).count, icon: "checkmark.seal", color: Palette.green)
-                metric(model.tr("本地已安装", "INSTALLED"), count: model.games.filter { $0.installed != nil }.count, icon: "internaldrive", color: .orange)
+                metric(model.tr("ALL GAMES", "ALL GAMES"), count: model.games.count, icon: "square.stack.3d.up", color: Palette.accent)
+                metric(model.tr("ENABLED", "ENABLED"), count: model.games.filter(\.enabled).count, icon: "checkmark.seal", color: Palette.green)
+                metric(model.tr("INSTALLED", "INSTALLED"), count: model.games.filter { $0.installed != nil }.count, icon: "internaldrive", color: .orange)
             }
             MultiplayerQuickPanel(client: model.multiplayer)
             HStack {
                 Picker("", selection: $model.filter) {
-                    Text(model.tr("全部", "All")).tag("all"); Text(model.tr("已启用", "Enabled")).tag("enabled")
-                    Text(model.tr("已禁用", "Disabled")).tag("disabled"); Text(model.tr("Installed", "Installed")).tag("installed")
+                    Text(model.tr("All", "All")).tag("all"); Text(model.tr("Enabled", "Enabled")).tag("enabled")
+                    Text(model.tr("Disabled", "Disabled")).tag("disabled"); Text(model.tr("Installed", "Installed")).tag("installed")
                 }.pickerStyle(.segmented).frame(maxWidth: 360)
                 Spacer()
-                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField(model.tr("搜索名称或 AppID", "Name or AppID"), text: $model.query).textFieldStyle(.plain) }.padding(9).background(.background, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 235)
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField(model.tr("Name or AppID", "Name or AppID"), text: $model.query).textFieldStyle(.plain) }.padding(9).background(.background, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 235)
                 Picker("", selection: $model.preferences.layout) {
                     Image(systemName: "square.grid.2x2").tag("cards"); Image(systemName: "rectangle.grid.1x2").tag("compact"); Image(systemName: "list.bullet").tag("list")
                 }.pickerStyle(.segmented).frame(width: 106).onChange(of: model.preferences.layout) { _, _ in model.savePreferences() }
             }
             HStack {
-                Toggle(model.tr("选择模式", "Selection mode"), isOn: $selecting).toggleStyle(.checkbox)
+                Toggle(model.tr("Selection mode", "Selection mode"), isOn: $selecting).toggleStyle(.checkbox)
                 if selecting {
                     Button(model.tr("Select filtered", "Select filtered")) { selected.formUnion(model.visibleGames.filter { $0.source != "Steam" }.map(\.id)) }
                     Button(model.tr("Clear selection", "Clear selection")) { selected = [] }
@@ -185,7 +185,7 @@ struct LibraryPage: View {
             }.disabled(model.busy)
             if model.visibleGames.isEmpty {
                 Panel {
-                    EmptyMessage(icon: "tray.and.arrow.down", title: model.tr("Start with a Lua manifest", "Start with a Lua manifest"), detail: model.tr("拖入 Lua 或 ZIP 文件，也可以通过游戏名、AppID 搜索。已有 macSteam 入库记录会自动显示。", "Drop a Lua or ZIP file, or search by game name and AppID. Existing macSteam entries appear automatically."))
+                    EmptyMessage(icon: "tray.and.arrow.down", title: model.tr("Start with a Lua manifest", "Start with a Lua manifest"), detail: model.tr("Drop a Lua or ZIP file, or search by game name and AppID. Existing macSteam entries appear automatically.", "Drop a Lua or ZIP file, or search by game name and AppID. Existing macSteam entries appear automatically."))
                     HStack { Spacer(); Button(model.tr("Find games", "Find games")) { model.page = .discover }; Button(model.tr("Import local files", "Import local files")) { model.chooseImport() }.buttonStyle(.borderedProminent); Spacer() }.padding(.bottom, 25)
                 }
             } else if model.preferences.layout == "list" {
@@ -223,7 +223,7 @@ struct GameCard: View {
                 HStack { Text("APP \(String(game.id))").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.secondary); Spacer(); Text("\(game.depotCount) depots").font(.system(size: 9)).foregroundStyle(.tertiary) }
                 Divider()
                 HStack {
-                    Pill(text: game.enabled ? model.tr("已启用", "Enabled") : game.source == "Steam" ? "Steam" : model.tr("已禁用", "Disabled"), color: game.enabled ? Palette.green : .secondary)
+                    Pill(text: game.enabled ? model.tr("Enabled", "Enabled") : game.source == "Steam" ? "Steam" : model.tr("Disabled", "Disabled"), color: game.enabled ? Palette.green : .secondary)
                     if game.installed != nil { Image(systemName: "internaldrive").foregroundStyle(.secondary).help(model.tr("Installed", "Installed")) }
                     if !game.warnings.isEmpty { Image(systemName: "exclamationmark.circle").foregroundStyle(Palette.amber).help(game.warnings.joined(separator: "\n")) }
                     Spacer()
@@ -249,7 +249,7 @@ struct GameRow: View {
         HStack(spacing: 14) {
             Cover(id: game.id, name: game.name, height: 42).frame(width: 84).clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 5) { Text(game.name).font(.system(size: 13, weight: .medium)); Text("AppID \(String(game.id)) · \(game.depotCount) depots · \(game.dlcIDs.count) DLC").font(.system(size: 10)).foregroundStyle(.secondary) }
-            Spacer(); Pill(text: game.enabled ? model.tr("已启用", "Enabled") : game.source)
+            Spacer(); Pill(text: game.enabled ? model.tr("Enabled", "Enabled") : game.source)
             SaveManagerShortcut(appID: game.id)
             Button(model.tr("Details", "Details")) { model.selectedGame = game }
         }.padding(10)

@@ -55,7 +55,7 @@ enum SteamLaunchRequest {
     private(set) lazy var multiplayer = MultiplayerController { [weak self] in
         guard let self, !testing else { return }
         guard let app = GuideEnvironment.locateSteam(preferred: paths.steamApp) else {
-            throw AppFailure(tr("未找到 Steam。请先安装 Steam 并登录账号。", "Steam could not be found. Install Steam and sign in."))
+            throw AppFailure(tr("Steam could not be found. Install Steam and sign in.", "Steam could not be found. Install Steam and sign in."))
         }
         try await openSteamApplication(app, nil)
     }
@@ -187,20 +187,20 @@ enum SteamLaunchRequest {
     func bootstrap() async {
         guard !didBootstrap else { return }; didBootstrap = true
         let settings = defaults.settings
-        busy = true; progress = tr("读取本地设置", "Read local settings")
+        busy = true; progress = tr("Read local settings", "Read local settings")
         do {
             let home = home, defaults = defaults, fixture = testing
             try await Task.detached {
                 if fixture { try RetiredFeatureCleanup.run(home: home, paths: defaults, launchctl: { _ in 113 }) }
                 else { try RetiredFeatureCleanup.run(home: home, paths: defaults) }
             }.value
-        } catch { message = Message(title: tr("升级清理未完成", "Upgrade cleanup incomplete"), detail: error.localizedDescription) }
+        } catch { message = Message(title: tr("Upgrade cleanup incomplete", "Upgrade cleanup incomplete"), detail: error.localizedDescription) }
 
         do {
             preferences = try await Task.detached {
                 FileStore.fm.fileExists(atPath: settings.path) ? try FileStore.decode(Preferences.self, at: settings) : Preferences()
             }.value
-        } catch { message = Message(title: "设置读取失败", detail: error.localizedDescription + "。原文件保留，请检查后重新保存。") }
+        } catch { message = Message(title: "Failed to read settings", detail: error.localizedDescription + ". Original file retained; review it and save again.") }
         savedPaths = preferences.applying(to: defaults)
         do {
             if try StatisticsConfiguration.retireLegacySaveRedirection(paths: paths) { needsRestart = true }
@@ -273,9 +273,9 @@ enum SteamLaunchRequest {
                     if try PresenceNames.synchronize(paths: paths, metadata: metadata) {
                         fingerprint = fileFingerprint()
                         backups = FileTransaction(backupRoot: paths.backups).records()
-                        log(tr("广播名称已按当前语言同步并备份", "Presence titles localized and backed up"))
+                        log(tr("Presence titles localized and backed up", "Presence titles localized and backed up"))
                     }
-                } catch { log(tr("广播名称同步：", "Presence title sync: ") + error.localizedDescription) }
+                } catch { log(tr("Presence title sync: ", "Presence title sync: ") + error.localizedDescription) }
             }
             let cached = await api.cached(language: language)
             guard current() else { return }
@@ -301,7 +301,7 @@ enum SteamLaunchRequest {
                 } catch {
                     if current() {
                         if !libraryIDs.contains(id) { saveNameRetryAfter[id] = Date().addingTimeInterval(3600) }
-                        log(tr("后台名称查询 \(id)：", "Background name lookup \(id): ") + error.localizedDescription)
+                        log(tr("Background name lookup \(id): ", "Background name lookup \(id): ") + error.localizedDescription)
                     }
                 }
             }
@@ -311,13 +311,13 @@ enum SteamLaunchRequest {
         eventLog.insert("\(Date().formatted(date: .omitted, time: .standard))  \(text)", at: 0)
         if eventLog.count > 150 { eventLog.removeLast() }
     }
-    func fail(_ error: Error) { log(error.localizedDescription); message = Message(title: tr("操作未完成", "Operation failed"), detail: error.localizedDescription) }
+    func fail(_ error: Error) { log(error.localizedDescription); message = Message(title: tr("Operation failed", "Operation failed"), detail: error.localizedDescription) }
     func run(_ title: String, cancellable: Bool = true, logCompletion: Bool = true, onFailure: ((Error) -> Void)? = nil, _ work: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }; busy = true; progress = title; canCancelOperation = cancellable
         operation = Task {
             defer { busy = false; operation = nil; canCancelOperation = true }
-            do { try await work(); if logCompletion { log(title + " · " + tr("完成", "done")) } }
-            catch is CancellationError { finishImportProgress(tr("操作已取消，未继续入库", "Cancelled; import stopped"), cancelled: true); log(tr("操作已取消", "Operation cancelled")) }
+            do { try await work(); if logCompletion { log(title + " · " + tr("done", "done")) } }
+            catch is CancellationError { finishImportProgress(tr("Cancelled; import stopped", "Cancelled; import stopped"), cancelled: true); log(tr("Operation cancelled", "Operation cancelled")) }
             catch {
                 if let onFailure { log(error.localizedDescription); onFailure(error) }
                 else { finishImportProgress(error.localizedDescription, failed: true); fail(error) }
@@ -328,22 +328,22 @@ enum SteamLaunchRequest {
     func savePreferences(migrateLua: Bool = true, stopManifest: Bool = true) {
         do {
             for value in [preferences.steamPath, preferences.macSteamPath, preferences.luaPath, preferences.notProtonPath] where !value.isEmpty {
-                guard value.hasPrefix("/") else { throw AppFailure("目录必须是绝对路径；可以使用右侧选择按钮 / Directory must be an absolute path; use the selection button on the right") }
+                guard value.hasPrefix("/") else { throw AppFailure("Directory must be an absolute path; use the selection button on the right") }
             }
             let cdn = preferences.preferredCDN?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard cdn.isEmpty || DownloadSources.validCDN(cdn) else { throw AppFailure("CDN 必须是主机名 / CDN must be a hostname") }
+            guard cdn.isEmpty || DownloadSources.validCDN(cdn) else { throw AppFailure("CDN must be a hostname") }
             preferences.preferredCDN = cdn
             let feed = preferences.updateFeed?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard feed.isEmpty || AppUpdates.feedURL(feed) != nil else { throw AppFailure("更新源必须是有效的 HTTPS 地址 / Enter a valid HTTPS update feed") }
+            guard feed.isEmpty || AppUpdates.feedURL(feed) != nil else { throw AppFailure("Enter a valid HTTPS update feed") }
             preferences.updateFeed = feed
             let saved = preferences, defaults = defaults
-            run(tr("保存设置", "Save settings"), cancellable: false) {
+            run(tr("Save settings", "Save settings"), cancellable: false) {
                 if stopManifest { self.stopManifestMonitor() }
                 let result = try await Task.detached { try PreferenceStore.save(saved, defaults: defaults, migrateLua: migrateLua) }.value
                 self.savedPaths = saved.applying(to: defaults)
                 await self.content.configure(preferredCDN: cdn)
                 self.metadata.removeAll(); self.saveNameRetryAfter.removeAll(); self.metadataTask?.cancel(); self.metadataTask = nil; self.metadataGeneration = UUID(); self.refresh()
-                if let result { self.log(self.tr("Lua 已迁移 \(result.copied) 个，一致 \(result.identical) 个；原目录保留。", "Lua: copied \(result.copied), identical \(result.identical); original folder retained.")) }
+                if let result { self.log(self.tr("Lua: copied \(result.copied), identical \(result.identical); original folder retained.", "Lua: copied \(result.copied), identical \(result.identical); original folder retained.")) }
             }
         } catch { fail(error) }
     }
@@ -353,22 +353,22 @@ enum SteamLaunchRequest {
         if panel.runModal() == .OK { prepareImport(panel.urls) }
     }
     func prepareImport(_ urls: [URL]) {
-        run(tr("解析导入文件", "Read import files")) {
+        run(tr("Read import files", "Read import files")) {
             let files = try await ArchiveIO.readImport(urls)
             self.pendingImport = ImportSession(plan: try self.service.plan(files))
         }
     }
     func commitImport() {
         guard !busy, let pending = pendingImport else { return }
-        run(tr("导入游戏清单", "Import game manifests"), logCompletion: false) {
+        run(tr("Import game manifests", "Import game manifests"), logCompletion: false) {
             try Task.checkCancellation()
             if pending.automatic {
                 guard pending.complete else {
-                    throw AppFailure("游戏内容缺失或尚未核实，请补齐并重新检查后入库；未修改游戏库 / Content missing or unverified; complete the check before importing. Library unchanged")
+                    throw AppFailure("Content missing or unverified; complete the check before importing. Library unchanged")
                 }
                 guard let context = pending.installContext, let appID = pending.plan.documents.first?.appID,
                       try LibraryInstallContext.read(appID: appID, paths: self.paths) == context else {
-                    throw AppFailure("游戏运行设置已变化，请重新入库 / Game runtime settings changed; retry the import")
+                    throw AppFailure("Game runtime settings changed; retry the import")
                 }
             }
             try self.service.perform(pending.plan); self.pendingImport = nil; self.refresh()
@@ -387,18 +387,18 @@ enum SteamLaunchRequest {
     func cancelImport() {
         guard pendingImport != nil else { return }
         pendingImport = nil
-        log(tr("已取消入库，未写入游戏库", "Import cancelled; library unchanged"))
+        log(tr("Import cancelled; library unchanged", "Import cancelled; library unchanged"))
     }
     func batchLibrary(_ games: [Game], action: LibraryService.BatchAction) {
         guard !games.isEmpty else { return }
         if action == .remove { requestGameRemoval(games); return }
-        run(tr("批量更新游戏库", "Update selected library entries"), cancellable: false) {
+        run(tr("Update selected library entries", "Update selected library entries"), cancellable: false) {
             try self.service.batch(games, action: action)
             self.needsRestart = true; self.refresh()
         }
     }
     func toggle(_ game: Game) {
-        run(tr("更新入库状态", "Update library state")) {
+        run(tr("Update library state", "Update library state")) {
             try self.service.setEnabled(game, enabled: !game.enabled); self.needsRestart = true; self.refresh()
         }
     }
@@ -408,7 +408,7 @@ enum SteamLaunchRequest {
         let panel = NSSavePanel(); panel.nameFieldStringValue = games.count == 1 ? "\(games[0].id)-MacSteamTool.zip" : "MacSteamTool-Library.zip"
         panel.allowedContentTypes = [.zip]
         if panel.runModal() == .OK, let url = panel.url {
-            run(tr("导出 Lua / Manifest / Bin", "Export Lua / Manifest / Bin")) {
+            run(tr("Export Lua / Manifest / Bin", "Export Lua / Manifest / Bin")) {
                 let service = self.service
                 try await Task.detached { try service.export(games, to: url) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -428,11 +428,11 @@ enum SteamLaunchRequest {
     func addToLibrary(_ id: Int, dlc: Bool, excludingDLC: Set<Int> = []) {
         guard !busy, !games.contains(where: { $0.id == id && $0.enabled }) else { return }
         message = nil
-        importActivity = LibraryImportActivity(appID: id, title: tr("正在准备检查…", "Preparing check…"))
-        recordImportProgress(tr("开始检查 AppID \(id)", "Starting check for AppID \(id)"))
-        recordImportProgress(dlc ? tr("检查范围：主游戏及 DLC", "Scope: main game and DLC") : tr("检查范围：仅主游戏", "Scope: main game only"))
-        if !excludingDLC.isEmpty { recordImportProgress(tr("本次排除 DLC：", "Excluded DLC: ") + excludingDLC.sorted().map(String.init).joined(separator: ", ")) }
-        run(tr("添加到游戏库", "Add to library"), logCompletion: false) {
+        importActivity = LibraryImportActivity(appID: id, title: tr("Preparing check…", "Preparing check…"))
+        recordImportProgress(tr("Starting check for AppID \(id)", "Starting check for AppID \(id)"))
+        recordImportProgress(dlc ? tr("Scope: main game and DLC", "Scope: main game and DLC") : tr("Scope: main game only", "Scope: main game only"))
+        if !excludingDLC.isEmpty { recordImportProgress(tr("Excluded DLC: ", "Excluded DLC: ") + excludingDLC.sorted().map(String.init).joined(separator: ", ")) }
+        run(tr("Add to library", "Add to library"), logCompletion: false) {
             await Task.yield()
             let preferences = self.preferences
             let context = try LibraryInstallContext.read(appID: id, paths: self.paths)
@@ -452,26 +452,26 @@ enum SteamLaunchRequest {
                progress: { self.recordImportProgress($0) })
             try Task.checkCancellation()
             guard try LibraryInstallContext.read(appID: id, paths: self.paths) == context else {
-                throw AppFailure("游戏运行设置已变化，请重新入库 / Game runtime settings changed; retry the import")
+                throw AppFailure("Game runtime settings changed; retry the import")
             }
             for note in result.notes { self.recordImportProgress(note) }
-            self.recordImportProgress(self.tr("正在生成导入预览并检查兼容性…", "Preparing import preview and checking compatibility…"))
+            self.recordImportProgress(self.tr("Preparing import preview and checking compatibility…", "Preparing import preview and checking compatibility…"))
             var plan = try self.service.plan(result.files)
             plan.warnings = Array(Set(plan.warnings + result.warnings)).sorted()
             self.importActivity?.content = result.content
             for warning in plan.warnings { self.recordImportProgress(warning) }
-            self.recordImportProgress(self.tr("检查结束，等待在导入预览中确认", "Checks finished; awaiting confirmation in import preview"))
+            self.recordImportProgress(self.tr("Checks finished; awaiting confirmation in import preview", "Checks finished; awaiting confirmation in import preview"))
             self.pendingImport = ImportSession(plan: plan, automatic: true, complete: result.complete, notes: result.notes,
                 includeDLC: dlc, excludedDLC: excludingDLC.union(result.skippedDLC), checkLog: self.importActivity?.logs ?? [], content: result.content, installContext: context)
             self.importActivity = nil
             self.log(result.complete
-                ? self.tr("待确认导入，尚未写入游戏库", "Awaiting import confirmation; library unchanged")
-                : self.tr("内容缺失或待核实，尚未入库", "Content missing or unverified; not added to library"))
+                ? self.tr("Awaiting import confirmation; library unchanged", "Awaiting import confirmation; library unchanged")
+                : self.tr("Content missing or unverified; not added to library", "Content missing or unverified; not added to library"))
         }
     }
     func generate(_ id: Int, dlc: Bool, existing: Game? = nil) {
         if existing == nil { addToLibrary(id, dlc: dlc); return }
-        run(tr("生成游戏清单", "Generate game manifest")) {
+        run(tr("Generate game manifest", "Generate game manifest")) {
             let generated = try await self.content.generate(id: id, includeDLC: dlc, preferences: self.preferences, appInfo: { try await self.publicAppInfo($0) }, appendingTo: existing?.luaURL) { text in
                 await MainActor.run { self.progress = text }
             }
@@ -519,26 +519,26 @@ enum SteamLaunchRequest {
         var messages: [String] = []
         func ids(_ list: [Int]) -> String { list.map(String.init).joined(separator: ", ") }
         if !report.applied.isEmpty {
-            let text = tr("已自动应用所选兼容层：", "Selected translation backend applied automatically: ") + ids(report.applied)
+            let text = tr("Selected translation backend applied automatically: ", "Selected translation backend applied automatically: ") + ids(report.applied)
             log(text); messages.append(text)
         }
         if !report.waitingForSteam.isEmpty {
             needsRestart = true
-            messages.append(tr("已识别仅 Windows 内容，退出 Steam 后自动应用：", "Windows-only content detected; applies when Steam exits: ") + ids(report.waitingForSteam))
+            messages.append(tr("Windows-only content detected; applies when Steam exits: ", "Windows-only content detected; applies when Steam exits: ") + ids(report.waitingForSteam))
         }
-        if !report.waitingForTool.isEmpty { messages.append(tr("请选择游戏兼容层：", "Choose a game translation backend: ") + ids(report.waitingForTool)) }
-        if !report.unresolved.isEmpty { messages.append(tr("平台资料不足，已保留设置并等待重试：", "Platform data incomplete; settings preserved, retry pending: ") + ids(report.unresolved)) }
+        if !report.waitingForTool.isEmpty { messages.append(tr("Choose a game translation backend: ", "Choose a game translation backend: ") + ids(report.waitingForTool)) }
+        if !report.unresolved.isEmpty { messages.append(tr("Platform data incomplete; settings preserved, retry pending: ", "Platform data incomplete; settings preserved, retry pending: ") + ids(report.unresolved)) }
         automaticCompatibilityStatus = messages.joined(separator: "\n")
     }
     func restartSteam() {
-        guard !testing else { log("测试环境不重启真实 Steam"); return }
+        guard !testing else { log("Test environment: not restarting real Steam"); return }
         run(tr("Restart Steam", "Restart Steam")) {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: "com.valvesoftware.steam") { app.terminate() }
             for _ in 0..<30 {
                 if !self.steamRunning { break }
                 try await Task.sleep(for: .milliseconds(500))
             }
-            guard !self.steamRunning else { throw AppFailure("Steam 尚未退出。请先结束游戏或关闭 Steam 的退出确认窗口 / Steam is still running; finish the game or handle its quit confirmation") }
+            guard !self.steamRunning else { throw AppFailure("Steam is still running; finish the game or handle its quit confirmation") }
             self.pendingSteamLaunch = .client; self.needsRestart = false
         }
     }
@@ -551,11 +551,11 @@ enum SteamLaunchRequest {
         if let task = automaticCompatibilityTask { await task.value }
         let report = try await AutomaticCompatibility.process(paths: paths) { id in try await self.api.compatibilityInfo(id) }
         publishAutomaticCompatibility(report)
-        guard !report.waitingForSteam.contains(appID) else { throw AppFailure("请重启 Steam 应用此游戏的兼容层设置 / Restart Steam to apply the game's compatibility settings") }
+        guard !report.waitingForSteam.contains(appID) else { throw AppFailure("Restart Steam to apply the game's compatibility settings") }
         try await openSteamApplication(application, URL(string: "steam://rungameid/\(appID)")!)
     }
     func wineTool(_ game: Game, command: String) {
-        guard !testing else { log("测试环境不启动 Wine 工具"); return }
+        guard !testing else { log("Test environment: not starting Wine tools"); return }
         do { runningTools.append(try WineLaunch.prepare(appID: game.id, command: command, paths: paths).launch(log: paths.data.appendingPathComponent("Logs/wine-\(game.id).log"))) }
         catch { fail(error) }
     }
@@ -563,66 +563,66 @@ enum SteamLaunchRequest {
         guard !busy else { return }
         let preferred = saveManagerState.options(for: save.appID).backupDirectory
         if !preferred.isEmpty { performSaveBackup(save, parent: URL(fileURLWithPath: preferred)); return }
-        let panel = NSOpenPanel(); panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.prompt = tr("选择备份位置", "Choose backup location")
+        let panel = NSOpenPanel(); panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.prompt = tr("Choose backup location", "Choose backup location")
         if panel.runModal() == .OK, let dir = panel.url {
             performSaveBackup(save, parent: dir)
         }
     }
     func restoreSave(_ save: SaveLocation, backup: URL? = nil) {
         guard !busy else { return }
-        guard !steamRunning else { fail(AppFailure("请先退出游戏和 Steam，再还原存档 / Quit the game and Steam before restoring saves")); return }
+        guard !steamRunning else { fail(AppFailure("Quit the game and Steam before restoring saves")); return }
         let source: URL
         if let backup { source = backup }
         else {
             let panel = NSOpenPanel(); panel.canChooseDirectories = true; panel.canChooseFiles = false
-            panel.prompt = tr("选择已校验的备份", "Choose a verified backup")
+            panel.prompt = tr("Choose a verified backup", "Choose a verified backup")
             guard panel.runModal() == .OK, let selected = panel.url else { return }; source = selected
         }
-        run(tr("还原存档", "Restore saves"), cancellable: false) {
-            guard !self.steamRunning else { throw AppFailure("请先退出游戏和 Steam，再还原存档 / Quit the game and Steam before restoring saves") }
+        run(tr("Restore saves", "Restore saves"), cancellable: false) {
+            guard !self.steamRunning else { throw AppFailure("Quit the game and Steam before restoring saves") }
             let sums = try await Task.detached { try Saves.verifyBackup(source) }.value
-            let alert = NSAlert(); alert.messageText = self.tr("还原这份存档备份？", "Restore this save backup?")
-            alert.informativeText = "\(sums.count) files\n\(source.path)\n→ \(save.url.path)\n\n" + self.tr("目标目录现有内容会先完整备份，再替换。请确认游戏已退出。", "Current destination files will be backed up before replacement. Make sure the game is closed.")
+            let alert = NSAlert(); alert.messageText = self.tr("Restore this save backup?", "Restore this save backup?")
+            alert.informativeText = "\(sums.count) files\n\(source.path)\n→ \(save.url.path)\n\n" + self.tr("Current destination files will be backed up before replacement. Make sure the game is closed.", "Current destination files will be backed up before replacement. Make sure the game is closed.")
             alert.addButton(withTitle: self.tr("Restore", "Restore")); alert.addButton(withTitle: self.tr("Cancel", "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
-            guard !self.steamRunning else { throw AppFailure("Steam 已启动，未还原存档 / Steam started; saves were not restored") }
+            guard !self.steamRunning else { throw AppFailure("Steam started; saves were not restored") }
             let root = self.paths.data.appendingPathComponent("SaveBackups")
             let result = try await Task.detached { try Saves.restore(source, to: save.url, backupRoot: root) }.value
             self.log("Restored \(result.files) verified files")
             var warning: String?
             if let previous = result.previousBackup { warning = await self.recordSaveBackup(save, directory: previous, reason: "before-restore") }
-            self.saveManagerStatus = self.tr("已还原并校验 \(result.files) 个文件。", "Restored and verified \(result.files) files.") + (warning.map { "\n" + $0 } ?? "")
+            self.saveManagerStatus = self.tr("Restored and verified \(result.files) files.", "Restored and verified \(result.files) files.") + (warning.map { "\n" + $0 } ?? "")
             self.refresh()
         }
     }
     func clearSave(_ save: SaveLocation) {
         guard !busy else { return }
-        guard !steamRunning else { fail(AppFailure("请先退出游戏和 Steam，再清空存档 / Quit the game and Steam before clearing saves")); return }
-        let alert = NSAlert(); alert.messageText = tr("备份后清空此存档目录？", "Back up and clear this save folder?")
-        alert.informativeText = save.url.path + "\n\n" + tr("完整备份并校验成功后才会清空。游戏进度将重置，Steam 云端可能重新下载原有存档。请确认游戏已退出。", "Files are removed only after a verified backup. Progress resets; Steam Cloud may download existing saves again. Make sure the game is closed.")
-        alert.addButton(withTitle: tr("备份并清空", "Back up and clear")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
+        guard !steamRunning else { fail(AppFailure("Quit the game and Steam before clearing saves")); return }
+        let alert = NSAlert(); alert.messageText = tr("Back up and clear this save folder?", "Back up and clear this save folder?")
+        alert.informativeText = save.url.path + "\n\n" + tr("Files are removed only after a verified backup. Progress resets; Steam Cloud may download existing saves again. Make sure the game is closed.", "Files are removed only after a verified backup. Progress resets; Steam Cloud may download existing saves again. Make sure the game is closed.")
+        alert.addButton(withTitle: tr("Back up and clear", "Back up and clear")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        run(tr("备份并清空存档", "Back up and clear saves"), cancellable: false) {
-            guard !self.steamRunning else { throw AppFailure("请先退出游戏和 Steam / Quit the game and Steam first") }
+        run(tr("Back up and clear saves", "Back up and clear saves"), cancellable: false) {
+            guard !self.steamRunning else { throw AppFailure("Quit the game and Steam first") }
             let root = self.paths.data.appendingPathComponent("SaveBackups")
             let result = try await Task.detached { try Saves.clear(save.url, backupRoot: root) }.value
             var warning: String?
             if let previous = result.previousBackup { warning = await self.recordSaveBackup(save, directory: previous, reason: "before-clear") }
-            self.saveManagerStatus = self.tr("已备份并清空所选目录。", "Selected folder backed up and cleared.") + (warning.map { "\n" + $0 } ?? self.tr("可在此游戏的备份记录中恢复。", " Restore it from this game's backup history."))
+            self.saveManagerStatus = self.tr("Selected folder backed up and cleared.", "Selected folder backed up and cleared.") + (warning.map { "\n" + $0 } ?? self.tr(" Restore it from this game's backup history.", " Restore it from this game's backup history."))
             self.refresh()
         }
     }
     func restore(_ record: BackupRecord, appIDs: [Int]? = nil) {
-        run(tr("还原备份", "Restore backup")) {
-            guard !self.steamRunning else { throw AppFailure("请先退出 Steam，再还原配置备份 / Quit Steam before restoring configuration") }
+        run(tr("Restore backup", "Restore backup")) {
+            guard !self.steamRunning else { throw AppFailure("Quit Steam before restoring configuration") }
             try self.service.restoreBackup(record, appIDs: appIDs)
             self.needsRestart = true; self.refresh()
             if let ids = try appIDs ?? self.service.restoreGameIDs(record) { self.offerSaveRecovery(ids) }
         }
     }
     func switchAccount(_ account: SteamAccount) {
-        run(tr("切换本地账号", "Switch local account")) {
-            guard !self.steamRunning else { throw AppFailure("请先退出 Steam，再切换本地账号 / Quit Steam before switching local accounts") }
+        run(tr("Switch local account", "Switch local account")) {
+            guard !self.steamRunning else { throw AppFailure("Quit Steam before switching local accounts") }
             try Accounts.select(account, paths: self.paths); self.refresh(); self.pendingSteamLaunch = .client
         }
     }
@@ -630,17 +630,17 @@ enum SteamLaunchRequest {
         let selected = source ?? preferences.manifestSource ?? "code"
         if let manifestFetch { return try await manifestFetch(depot, manifest, selected) }
         if selected == "hub" {
-            guard let key = try hubCredentialLoad() else { throw AppFailure("请先保存 ManifestHub API Key / Save a ManifestHub API key first") }
+            guard let key = try hubCredentialLoad() else { throw AppFailure("Save a ManifestHub API key first") }
             return try await ManifestHub.fetch(depot: depot, manifest: manifest, credential: key)
         }
         return try await content.fetchManifest(depot: depot, manifest: manifest, template: template ?? preferences.manifestURL, fallbacks: fallbacks ?? (preferences.manifestFallbacks != false))
     }
     func repairManifest(depot: Int, manifest: String) {
-        run(tr("获取并校验 Manifest", "Download and verify manifest")) {
+        run(tr("Download and verify manifest", "Download and verify manifest")) {
             let data = try await self.fetchSelectedManifest(depot: depot, manifest: manifest)
             try SteamManifest.validate(data, depot: depot, manifest: manifest)
             let url = self.paths.depotCache.appendingPathComponent("\(depot)_\(manifest).manifest")
-            try FileTransaction(backupRoot: self.paths.backups).apply([(url, data)], reason: "下载 Manifest \(depot)")
+            try FileTransaction(backupRoot: self.paths.backups).apply([(url, data)], reason: "Download Manifest \(depot)")
             self.refresh()
         }
     }
@@ -678,47 +678,47 @@ enum SteamLaunchRequest {
     func readAchievements() {
         guard let id = achievementGame?.id, !busy, achievementChanges.isEmpty else { return }
         clearAchievementDraft()
-        run(tr("读取 Steam 成就", "Read Steam achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
-            guard !self.testing, self.steamRunning else { throw AppFailure("请先在原生 Steam 中登录；测试环境不会连接真实账号 / Sign in to native Steam first; the fixture environment does not connect to real accounts") }
+        run(tr("Read Steam achievements", "Read Steam achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
+            guard !self.testing, self.steamRunning else { throw AppFailure("Sign in to native Steam first; the fixture environment does not connect to real accounts") }
             var request = AchievementRequest(appID: id, library: self.paths.steam.appendingPathComponent("Steam.AppBundle/Steam/Contents/MacOS/steamclient.dylib").path)
             if AchievementRepair.enabled(appID: id, paths: self.paths) { request.compatibilityRoot = self.paths.data.path }
             let worker = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/MacSteamToolWorker")
             let response = try await AchievementWorker.run(request, executable: worker)
             self.applyAchievementResponse(response, for: id)
-            self.achievementStatus = response.backend == "compatibility" ? self.tr("已读取当前账号的兼容记录", "Loaded this account's compatibility records") : self.tr("已读取 Steam 当前状态", "Loaded current Steam state")
+            self.achievementStatus = response.backend == "compatibility" ? self.tr("Loaded this account's compatibility records", "Loaded this account's compatibility records") : self.tr("Loaded current Steam state", "Loaded current Steam state")
         }
     }
     func repairAchievements() {
         guard let id = achievementGame?.id, !busy else { return }
         run(tr("Initialize compatible achievements", "Initialize compatible achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
-            guard !self.testing, self.steamRunning else { throw AppFailure("请先登录并启动 Steam / Start Steam and sign in first") }
+            guard !self.testing, self.steamRunning else { throw AppFailure("Start Steam and sign in first") }
             try await AchievementRepair.prepare(appID: id, paths: self.paths, worker: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/MacSteamToolWorker"))
-            self.achievementStatus = self.tr("定义已取得；重启 Steam 后读取成就。兼容记录保存到当前账号的本机/已配置统计云端。", "Schema ready. Restart Steam, then load achievements. Compatibility records use this account's local/configured statistics storage.")
+            self.achievementStatus = self.tr("Schema ready. Restart Steam, then load achievements. Compatibility records use this account's local/configured statistics storage.", "Schema ready. Restart Steam, then load achievements. Compatibility records use this account's local/configured statistics storage.")
         }
     }
     func saveAchievements() {
         guard let id = loadedAchievementApp, id == achievementGame?.id, !busy, !achievementChanges.isEmpty else { return }
         let changes = achievementChanges
         let compatible = achievementBackend == "compatibility"
-        let alert = NSAlert(); alert.messageText = compatible ? tr("保存兼容成就记录？", "Save compatibility achievements?") : tr("保存成就更改到 Steam？", "Save achievement changes to Steam?")
-        alert.informativeText = "App \(id) · \(changes.count) " + (compatible ? tr("项更改。保存后会重读并校验本机记录；这不表示写入 Valve 账号服务器。", "changes. The local record will be reread and verified; this does not mean Valve account servers accepted it.") : tr("项更改。成功回调后才会显示已保存。", "changes. Saved status requires a successful Steam callback."))
-        alert.addButton(withTitle: compatible ? tr("保存兼容记录", "Save compatibility record") : tr("保存到 Steam", "Save to Steam")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
+        let alert = NSAlert(); alert.messageText = compatible ? tr("Save compatibility achievements?", "Save compatibility achievements?") : tr("Save achievement changes to Steam?", "Save achievement changes to Steam?")
+        alert.informativeText = "App \(id) · \(changes.count) " + (compatible ? tr("changes. The local record will be reread and verified; this does not mean Valve account servers accepted it.", "changes. The local record will be reread and verified; this does not mean Valve account servers accepted it.") : tr("changes. Saved status requires a successful Steam callback.", "changes. Saved status requires a successful Steam callback."))
+        alert.addButton(withTitle: compatible ? tr("Save compatibility record", "Save compatibility record") : tr("Save to Steam", "Save to Steam")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        run(tr("保存 Steam 成就", "Save Steam achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
-            guard !self.testing, self.steamRunning else { throw AppFailure("Steam 未运行，无法写入 / Steam is not running; cannot write changes") }
+        run(tr("Save Steam achievements", "Save Steam achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
+            guard !self.testing, self.steamRunning else { throw AppFailure("Steam is not running; cannot write changes") }
             let snapshot = self.paths.data.appendingPathComponent("AchievementBackups/\(id)-\(UUID().uuidString).json")
             try FileStore.json(self.originalAchievements, to: snapshot)
             var request = AchievementRequest(appID: id, library: self.paths.steam.appendingPathComponent("Steam.AppBundle/Steam/Contents/MacOS/steamclient.dylib").path, changes: changes)
             if compatible { request.compatibilityRoot = self.paths.data.path }
             let response = try await AchievementWorker.run(request, executable: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/MacSteamToolWorker"))
-            guard response.stored else { throw AppFailure("Steam 未确认保存；请重新读取确认状态 / Steam did not confirm the save; reread to confirm its state") }
+            guard response.stored else { throw AppFailure("Steam did not confirm the save; reread to confirm its state") }
             self.applyAchievementResponse(response, for: id)
-            self.achievementStatus = response.backend == "compatibility" ? self.tr("兼容记录已保存、重读并校验；非 Valve 服务器确认", "Compatibility record saved, reread and verified; not a Valve server acknowledgement") : self.tr("Steam 已返回保存成功回调", "Steam acknowledged that the changes were stored")
+            self.achievementStatus = response.backend == "compatibility" ? self.tr("Compatibility record saved, reread and verified; not a Valve server acknowledgement", "Compatibility record saved, reread and verified; not a Valve server acknowledgement") : self.tr("Steam acknowledged that the changes were stored", "Steam acknowledged that the changes were stored")
         }
     }
     func stopManifestMonitor(source: String? = nil) {
-        if source == nil || source == "code" { monitorTask?.cancel(); monitorTask = nil; monitorRunning = false; monitorStatus = tr("已停止", "Stopped") }
-        if source == nil || source == "hub" { hubMonitorTask?.cancel(); hubMonitorTask = nil; hubMonitorRunning = false; hubMonitorStatus = tr("已停止", "Stopped") }
+        if source == nil || source == "code" { monitorTask?.cancel(); monitorTask = nil; monitorRunning = false; monitorStatus = tr("Stopped", "Stopped") }
+        if source == nil || source == "hub" { hubMonitorTask?.cancel(); hubMonitorTask = nil; hubMonitorRunning = false; hubMonitorStatus = tr("Stopped", "Stopped") }
     }
     private func publishMonitor(_ source: String, status: String? = nil, running: Bool? = nil, completed: Int? = nil, failed: Int? = nil) {
         if source == "hub" {
@@ -735,11 +735,11 @@ enum SteamLaunchRequest {
         let p = paths, template = preferences.manifestURL, fallbacks = preferences.manifestFallbacks != false
         do {
             if source == "hub" {
-                guard let key = try hubCredentialLoad(), key.expiry > Date() else { throw AppFailure("请先保存有效的 ManifestHub Key / Save a valid ManifestHub key first") }
+                guard let key = try hubCredentialLoad(), key.expiry > Date() else { throw AppFailure("Save a valid ManifestHub key first") }
             }
             var tail = try ContentLogTail(url: p.steam.appendingPathComponent("logs/content_log.txt"))
             stopManifestMonitor(source: source == "hub" ? "code" : "hub")
-            publishMonitor(source, status: tr("监听新请求；在 Steam 中重试下载", "Watching new requests; retry the download in Steam"), running: true, completed: 0, failed: 0)
+            publishMonitor(source, status: tr("Watching new requests; retry the download in Steam", "Watching new requests; retry the download in Steam"), running: true, completed: 0, failed: 0)
             let task = Task {
                 var completed = 0, failed = 0
                 do {
@@ -756,10 +756,10 @@ enum SteamLaunchRequest {
                                 try SteamManifest.validate(data, depot: request.depot, manifest: request.manifest)
                                 // The other monitor may already have fulfilled the same request.
                                 if (try? FileStore.read(target)) != data {
-                                    try FileTransaction(backupRoot: p.backups).apply([(target, data)], reason: "\(source) 监听修复 Manifest \(request.depot)")
+                                    try FileTransaction(backupRoot: p.backups).apply([(target, data)], reason: "\(source) watcher repaired Manifest \(request.depot)")
                                 }
                                 completed += 1; self.publishMonitor(source, completed: completed)
-                                self.log("\(source) Manifest \(request.key) · " + self.tr("已校验写入，请重试 Steam 下载", "Verified and saved; retry Steam download"))
+                                self.log("\(source) Manifest \(request.key) · " + self.tr("Verified and saved; retry Steam download", "Verified and saved; retry Steam download"))
                             } catch is CancellationError { throw CancellationError() }
                             catch {
                                 if Task.isCancelled { throw CancellationError() }
@@ -770,7 +770,7 @@ enum SteamLaunchRequest {
                             }
                             try await Task.sleep(for: .milliseconds(800))
                         }
-                        self.publishMonitor(source, status: self.tr("正在监听新增请求", "Watching new requests"))
+                        self.publishMonitor(source, status: self.tr("Watching new requests", "Watching new requests"))
                         try await Task.sleep(for: .milliseconds(500))
                     }
                 } catch is CancellationError { }
@@ -786,11 +786,11 @@ enum SteamLaunchRequest {
     }
     func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     func openFolder(_ url: URL) {
-        guard FileStore.fm.fileExists(atPath: url.path) else { message = Message(title: tr("目录尚未创建", "Folder does not exist"), detail: url.path); return }
+        guard FileStore.fm.fileExists(atPath: url.path) else { message = Message(title: tr("Folder does not exist", "Folder does not exist"), detail: url.path); return }
         NSWorkspace.shared.open(url)
     }
     func openCompanion(_ name: String) {
         let path = URL(fileURLWithPath: "/Applications/\(name).app")
-        guard FileStore.fm.fileExists(atPath: path.path) else { fail(AppFailure("未找到 / Not found \(name).app，请先安装 / Install the application first")); return }; NSWorkspace.shared.open(path)
+        guard FileStore.fm.fileExists(atPath: path.path) else { fail(AppFailure("Not found \(name).app; install the application first")); return }; NSWorkspace.shared.open(path)
     }
 }

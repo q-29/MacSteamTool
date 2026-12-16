@@ -37,7 +37,7 @@ extension AppModel {
             }
         }
         guard NativeSteamBootstrap.isSteamApplication(target) else {
-            let message = tr("安装位置已有其他文件，无法识别为 Steam。请检查该位置。", "The install location contains an item that could not be identified as Steam. Check this location.")
+            let message = tr("The install location contains an item that could not be identified as Steam. Check this location.", "The install location contains an item that could not be identified as Steam. Check this location.")
             guideSteamInstallation = .failed(message + "\n" + target.path)
             return
         }

@@ -18,11 +18,11 @@ extension AppModel {
             else if !testing { openSteamClientURL(url) }
         }
         guard clientRunning ?? steamRunning else {
-            log(tr("已入库，下次启动 Steam 时加载。", "Added; Steam will load it on next launch."))
+            log(tr("Added; Steam will load it on next launch.", "Added; Steam will load it on next launch."))
             return
         }
         show(appID.map { "steam://nav/games/details/\($0)" } ?? "steam://nav/games")
-        log(tr("已入库，已请求 Steam 显示游戏库。授权、安装及下载状态由 Steam 管理。", "Added. Requested the Steam library view. Steam manages ownership, installation and downloads."))
+        log(tr("Added. Requested the Steam library view. Steam manages ownership, installation and downloads.", "Added. Requested the Steam library view. Steam manages ownership, installation and downloads."))
 
     }
 
@@ -65,7 +65,7 @@ struct ImportWorkflowSheet: View {
                         }
                     }
                     Text(activity.title).font(.headline).lineLimit(3).help(activity.title).textSelection(.enabled)
-                    if !activity.finished { Text(model.tr("正在核对游戏、DLC 与内容仓库，缺项时会继续尝试补齐来源。", "Checking the game, DLC and depots; missing content triggers fallback sources.")).font(.caption).foregroundStyle(.secondary) }
+                    if !activity.finished { Text(model.tr("Checking the game, DLC and depots; missing content triggers fallback sources.", "Checking the game, DLC and depots; missing content triggers fallback sources.")).font(.caption).foregroundStyle(.secondary) }
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             ImportContentList(items: activity.content)
@@ -101,11 +101,11 @@ struct ImportContentList: View {
                                 Text("\(item.isMain ? model.tr("Main game", "Main game") : "DLC") · AppID \(String(item.id))").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text((!item.metadataKnown || !item.issues.isEmpty) ? model.tr("资料待核实", "Metadata unverified") : !item.missingDepots.isEmpty ? model.tr("缺少密钥", "Missing keys") : model.tr("范围内密钥齐全", "Scoped keys complete"))
+                            Text((!item.metadataKnown || !item.issues.isEmpty) ? model.tr("Metadata unverified", "Metadata unverified") : !item.missingDepots.isEmpty ? model.tr("Missing keys", "Missing keys") : model.tr("Scoped keys complete", "Scoped keys complete"))
                                 .font(.caption.bold()).foregroundStyle(!item.metadataKnown || !item.issues.isEmpty || !item.missingDepots.isEmpty ? Palette.amber : Palette.green)
                         }
                         if item.depots.isEmpty {
-                            Text(model.tr("当前范围没有独立 Depot；内容完整性以提示为准。", "No separate depot in this scope; review the content notes.")).font(.caption).foregroundStyle(.secondary)
+                            Text(model.tr("No separate depot in this scope; review the content notes.", "No separate depot in this scope; review the content notes.")).font(.caption).foregroundStyle(.secondary)
                         }
                         ForEach(item.issues, id: \.self) { issue in
                             Text(issue).font(.caption).foregroundStyle(Palette.amber).fixedSize(horizontal: false, vertical: true)
@@ -116,7 +116,7 @@ struct ImportContentList: View {
                                 Text("Depot \(String(depot.id))").font(.system(.caption, design: .monospaced))
                                 Text([depot.platform, depot.language ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                                 Spacer()
-                                Text(depot.hasKey ? model.tr("密钥已找到", "Key found") : model.tr("缺少密钥", "Missing key")).font(.caption).foregroundStyle(depot.hasKey ? Palette.green : Palette.amber)
+                                Text(depot.hasKey ? model.tr("Key found", "Key found") : model.tr("Missing key", "Missing key")).font(.caption).foregroundStyle(depot.hasKey ? Palette.green : Palette.amber)
                             }
                         }
                     }.textSelection(.enabled)

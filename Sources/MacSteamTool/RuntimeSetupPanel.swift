@@ -3,16 +3,16 @@ import SwiftUI
 extension RuntimePreparationController {
     func statusTitle(_ model: AppModel) -> String {
         switch state {
-        case .wineNotInstalled: model.tr("请选择游戏兼容层", "Choose a game translation backend")
-        case .ready where model.testing && model.previewCrossOver != nil: model.tr("已验证 CrossOver 应用", "CrossOver app verified")
-        case .ready where model.testing: model.tr("Wine 已就绪", "Wine is ready")
-        case .checking: model.tr("正在检查运行环境", "Checking the runtime")
-        case .preparing: model.tr("正在准备安装文件", "Preparing setup files")
-        case .installing: model.tr("正在安装运行环境", "Installing the runtime")
-        case .waitingForSteam: model.tr("等待 Steam 退出", "Waiting for Steam to quit")
-        case .needsRosetta: model.tr("需要授权安装 Rosetta 2", "Rosetta 2 needs approval")
-        case .failed: model.tr("环境准备未完成", "Runtime setup incomplete")
-        case .ready: ready ? model.tr("运行环境已就绪", "Runtime ready") : model.tr("正在检查所选兼容层", "Checking the selected backend")
+        case .wineNotInstalled: model.tr("Choose a game translation backend", "Choose a game translation backend")
+        case .ready where model.testing && model.previewCrossOver != nil: model.tr("CrossOver app verified", "CrossOver app verified")
+        case .ready where model.testing: model.tr("Wine is ready", "Wine is ready")
+        case .checking: model.tr("Checking the runtime", "Checking the runtime")
+        case .preparing: model.tr("Preparing setup files", "Preparing setup files")
+        case .installing: model.tr("Installing the runtime", "Installing the runtime")
+        case .waitingForSteam: model.tr("Waiting for Steam to quit", "Waiting for Steam to quit")
+        case .needsRosetta: model.tr("Rosetta 2 needs approval", "Rosetta 2 needs approval")
+        case .failed: model.tr("Runtime setup incomplete", "Runtime setup incomplete")
+        case .ready: ready ? model.tr("Runtime ready", "Runtime ready") : model.tr("Checking the selected backend", "Checking the selected backend")
         }
     }
 }
@@ -64,26 +64,26 @@ struct RuntimeSetupPanel: View {
     private var instructions: String {
         switch flow.state {
         case .wineNotInstalled:
-            model.tr("在使用指南中选择本机已有的兼容层，或安装 Wine。", "Choose an existing backend in the setup guide or install Wine.")
+            model.tr("Choose an existing backend in the setup guide or install Wine.", "Choose an existing backend in the setup guide or install Wine.")
         case .ready where model.testing && model.previewCrossOver != nil:
-            model.tr("本次隔离预览已选择 CrossOver。", "CrossOver is selected for this preview.")
+            model.tr("CrossOver is selected for this preview.", "CrossOver is selected for this preview.")
         case .ready where model.testing:
-            model.tr("本次隔离环境已可以使用所选的 Wine。", "The selected Wine is ready for this isolated session.")
+            model.tr("The selected Wine is ready for this isolated session.", "The selected Wine is ready for this isolated session.")
         case .installing where model.testing:
-            model.tr("请保持应用打开，直到隔离目录中的 Wine 安装完成。", "Keep the app open while Wine is being installed in the isolated directory.")
+            model.tr("Keep the app open while Wine is being installed in the isolated directory.", "Keep the app open while Wine is being installed in the isolated directory.")
         case .checking, .preparing:
-            model.tr("保持联网，MacSteamTool 会检查本机的 Steam 并自动准备所需文件。", "Stay connected to the internet while MacSteamTool checks your Steam installation and prepares the files it needs.")
+            model.tr("Stay connected to the internet while MacSteamTool checks your Steam installation and prepares the files it needs.", "Stay connected to the internet while MacSteamTool checks your Steam installation and prepares the files it needs.")
         case .installing:
-            model.tr("请保持应用打开。安装完成后，左下角会自动显示联机状态。", "Keep MacSteamTool open. When setup finishes, the bottom of the sidebar will show your multiplayer status.")
+            model.tr("Keep MacSteamTool open. When setup finishes, the bottom of the sidebar will show your multiplayer status.", "Keep MacSteamTool open. When setup finishes, the bottom of the sidebar will show your multiplayer status.")
         case .waitingForSteam:
-            model.tr("先保存游戏并关闭游戏，再点下方按钮退出 Steam。安装会自动继续。", "Save and close your game, then use the button below to quit Steam. Setup will resume automatically.")
+            model.tr("Save and close your game, then use the button below to quit Steam. Setup will resume automatically.", "Save and close your game, then use the button below to quit Steam. Setup will resume automatically.")
         case .needsRosetta:
-            model.tr("这台 Mac 需要 Rosetta 2 来运行 Intel 组件。阅读许可后，点「授权并继续」，按 macOS 提示完成安装。", "This Mac needs Rosetta 2 to run Intel components. Read the license, choose Authorize and continue, then follow the macOS prompts.")
+            model.tr("This Mac needs Rosetta 2 to run Intel components. Read the license, choose Authorize and continue, then follow the macOS prompts.", "This Mac needs Rosetta 2 to run Intel components. Read the license, choose Authorize and continue, then follow the macOS prompts.")
         case .failed:
-            model.tr("请查看下方原因，处理后点「重试」继续安装。", "Review the issue below, then choose Retry to continue setup.")
+            model.tr("Review the issue below, then choose Retry to continue setup.", "Review the issue below, then choose Retry to continue setup.")
         case .ready:
-            flow.ready ? model.tr("打开 Steam 并登录你的账号，就可以从游戏库选择游戏，或和好友联机。", "Open Steam and sign in to choose a game from your library or play with friends.") :
-                model.tr("正在检查你的兼容层选择，稍后会显示安装进度。", "MacSteamTool is checking your backend choice. Setup progress will appear here.")
+            flow.ready ? model.tr("Open Steam and sign in to choose a game from your library or play with friends.", "Open Steam and sign in to choose a game from your library or play with friends.") :
+                model.tr("MacSteamTool is checking your backend choice. Setup progress will appear here.", "MacSteamTool is checking your backend choice. Setup progress will appear here.")
         }
     }
 }

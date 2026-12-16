@@ -17,7 +17,7 @@ struct DiscoveryChartRow: View {
             HStack {
                 Text(title).font(.subheadline.bold())
                 Spacer()
-                Text(model.tr("左右滚动查看更多", "Scroll sideways for more")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Scroll sideways for more", "Scroll sideways for more")).font(.caption).foregroundStyle(.secondary)
             }
             GeometryReader { viewport in
                 ScrollViewReader { proxy in
@@ -35,11 +35,11 @@ struct DiscoveryChartRow: View {
                         if flow.loadingMore { ProgressView().controlSize(.small).frame(width: 90, height: 66) }
                         else if !flow.moreError.isEmpty {
                             VStack(spacing: 6) {
-                                Text(model.tr("加载失败", "Could not load more")).font(.caption).foregroundStyle(.secondary)
+                                Text(model.tr("Could not load more", "Could not load more")).font(.caption).foregroundStyle(.secondary)
                                 Button(model.tr("Retry", "Retry")) { flow.loadMore(retry: true) }
                             }.frame(width: 110, height: 66).help(flow.moreError)
                         } else if !flow.hasMore {
-                            Text(model.tr("已全部加载", "All loaded")).font(.caption).foregroundStyle(.secondary).frame(width: 100, height: 66)
+                            Text(model.tr("All loaded", "All loaded")).font(.caption).foregroundStyle(.secondary).frame(width: 100, height: 66)
                         }
                     }.frame(minWidth: viewport.size.width, alignment: .leading)
                     .accessibilityRepresentation {

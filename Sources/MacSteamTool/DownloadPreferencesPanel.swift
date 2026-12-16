@@ -13,7 +13,7 @@ struct DownloadPreferencesPanel: View {
             Picker(model.tr("Public GitHub assets", "Public GitHub assets"), selection: Binding(get: { model.preferences.downloadMirror ?? "direct" }, set: { model.preferences.downloadMirror = $0 })) {
                 ForEach(DownloadSources.mirrors, id: \.self) { source in Text(source == "direct" ? model.tr("Direct", "Direct") : source).tag(source) }
             }
-            Text(model.tr("离线工具包优先使用所选来源，下载或校验失败会尝试直连和其他镜像。此偏好也用于已签名更新包。账号与令牌请求始终直连。", "Offline tools try the preferred source first, then direct and other mirrors on download or verification failure. Signed updates also use this preference. Account and token requests use direct connections.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Offline tools try the preferred source first, then direct and other mirrors on download or verification failure. Signed updates also use this preference. Account and token requests use direct connections.", "Offline tools try the preferred source first, then direct and other mirrors on download or verification failure. Signed updates also use this preference. Account and token requests use direct connections.")).font(.caption).foregroundStyle(.secondary)
             HStack {
                 TextField(model.tr("Preferred Steam CDN host; blank for automatic", "Preferred Steam CDN host; blank for automatic"), text: Binding(get: { model.preferences.preferredCDN ?? "" }, set: { model.preferences.preferredCDN = $0 })).textFieldStyle(.roundedBorder)
                 Button(model.tr("Test GitHub sources", "Test GitHub sources")) { model.run(model.tr("Test download sources", "Test download sources")) { results = await DownloadSources.measureMirrors() } }.disabled(model.busy)
@@ -24,7 +24,7 @@ struct DownloadPreferencesPanel: View {
             Divider()
             Button(model.tr("Test cover CDNs", "Test cover CDNs")) { model.run(model.tr("Testing cover CDNs", "Testing cover CDNs")) { cdnResults = await DownloadSources.measureImageCDNs() } }.disabled(model.busy)
             measurements(cdnResults)
-            Text(model.tr("测速使用公开封面，显示耗时与数据量；不代表游戏下载带宽。", "Tests a public cover and reports latency and size; this is not a game download bandwidth test.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Tests a public cover and reports latency and size; this is not a game download bandwidth test.", "Tests a public cover and reports latency and size; this is not a game download bandwidth test.")).font(.caption).foregroundStyle(.secondary)
             HStack {
                 TextField("Depot ID", text: $depot).textFieldStyle(.roundedBorder)
                 TextField("Manifest ID", text: $manifest).textFieldStyle(.roundedBorder)
@@ -39,12 +39,12 @@ struct DownloadPreferencesPanel: View {
                 }
             }
             Button(model.tr("Test each manifest source", "Test each manifest source")) {
-                model.run(model.tr("检测 Manifest 源", "Testing manifest sources")) {
+                model.run(model.tr("Testing manifest sources", "Testing manifest sources")) {
                     manifestResults = try await DownloadSources.probeManifests(depot: Int(depot) ?? 0, manifest: manifest, preferred: model.preferences.manifestURL, content: model.content)
                 }
             }.disabled(model.busy || depot.isEmpty || manifest.isEmpty)
             measurements(manifestResults)
-            Text(model.tr("按指定清单检测每个源，校验真实内容，不写入 Steam 缓存。单款游戏失败不能代表服务商整体不可用。", "Checks each source against the selected manifest and validates the content without writing Steam cache. Failure for one game does not prove a provider is unavailable for all games.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Checks each source against the selected manifest and validates the content without writing Steam cache. Failure for one game does not prove a provider is unavailable for all games.", "Checks each source against the selected manifest and validates the content without writing Steam cache. Failure for one game does not prove a provider is unavailable for all games.")).font(.caption).foregroundStyle(.secondary)
         }
     }
     private func measurements(_ values: [DownloadSources.Measurement]) -> some View {

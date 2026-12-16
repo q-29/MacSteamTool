@@ -15,7 +15,7 @@ struct GameSaveDetail: View {
                         .frame(width: 108).clipShape(RoundedRectangle(cornerRadius: 7))
                     VStack(alignment: .leading, spacing: 6) {
                         Text(game.name).font(.title2.bold()).lineLimit(2).accessibilityIdentifier("save-manager-game-title")
-                        Text("AppID \(game.id) · " + model.tr("\(game.locations.count) 个目录 · \(game.backupCount) 份备份", "\(game.locations.count) folders · \(game.backupCount) backups")).font(.caption).foregroundStyle(.secondary)
+                        Text("AppID \(game.id) · " + model.tr("\(game.locations.count) folders · \(game.backupCount) backups", "\(game.locations.count) folders · \(game.backupCount) backups")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -49,15 +49,15 @@ struct GameSaveDetail: View {
                                 }
                             }
                             if selected.kind.hasPrefix("NotProton") {
-                                Label(model.tr("这是 NotProton 的候选用户目录，可能含有其他数据。建议在“游戏设置”中添加具体的存档子目录，不要直接清空整个用户目录。", "This is a candidate NotProton user folder and may contain other data. Add the specific save subfolder in Game settings; do not clear an entire user folder."), systemImage: "info.circle").font(.caption).foregroundStyle(Palette.amber)
+                                Label(model.tr("This is a candidate NotProton user folder and may contain other data. Add the specific save subfolder in Game settings; do not clear an entire user folder.", "This is a candidate NotProton user folder and may contain other data. Add the specific save subfolder in Game settings; do not clear an entire user folder."), systemImage: "info.circle").font(.caption).foregroundStyle(Palette.amber)
                             }
                             Panel {
-                                Label(model.tr("操作只针对当前选中的目录", "Actions apply only to the selected folder"), systemImage: "checkmark.shield").font(.subheadline.bold())
-                                Text(model.tr("备份会逐文件校验。恢复和清空需要退出游戏与 Steam，并先保留当前内容的回退副本。", "Backups are checked file by file. Quit the game and Steam before restoring or clearing; current files are preserved in a recovery copy first.")).font(.caption).foregroundStyle(.secondary)
+                                Label(model.tr("Actions apply only to the selected folder", "Actions apply only to the selected folder"), systemImage: "checkmark.shield").font(.subheadline.bold())
+                                Text(model.tr("Backups are checked file by file. Quit the game and Steam before restoring or clearing; current files are preserved in a recovery copy first.", "Backups are checked file by file. Quit the game and Steam before restoring or clearing; current files are preserved in a recovery copy first.")).font(.caption).foregroundStyle(.secondary)
                                 Button(model.tr("View this game's backup history", "View this game's backup history")) { tab = "backups" }
                             }
                         } else {
-                            EmptyMessage(icon: "folder.badge.plus", title: model.tr("No save folder detected", "No save folder detected"), detail: model.tr("游戏可能尚未创建存档，或使用了自定义路径。可以手动关联目录，不必先开启游戏。", "The game may not have created saves or may use a custom path. Add its folder without launching the game."))
+                            EmptyMessage(icon: "folder.badge.plus", title: model.tr("No save folder detected", "No save folder detected"), detail: model.tr("The game may not have created saves or may use a custom path. Add its folder without launching the game.", "The game may not have created saves or may use a custom path. Add its folder without launching the game."))
                             HStack { Spacer(); Button(model.tr("Add a save folder", "Add a save folder")) { tab = "settings" }.buttonStyle(.borderedProminent); Spacer() }
                         }
                     } else if tab == "backups" {
@@ -89,16 +89,16 @@ struct GameSaveBackupList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(model.tr("Backups for this game only", "Backups for this game only")).font(.headline)
-            Text(model.tr("备份创建时已校验；恢复前会重新检查文件。旧版导出的备份仍可在“存档目录”中手动选择恢复。", "Backups were verified when created and are checked again before restoration. Older exported backups can still be selected from Save folders.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Backups were verified when created and are checked again before restoration. Older exported backups can still be selected from Save folders.", "Backups were verified when created and are checked again before restoration. Older exported backups can still be selected from Save folders.")).font(.caption).foregroundStyle(.secondary)
             if records.isEmpty {
-                EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("No backup history yet", "No backup history yet"), detail: model.tr("在存档目录页创建备份后，记录会出现在这里。", "Create a backup from Save folders to see it here."))
+                EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("No backup history yet", "No backup history yet"), detail: model.tr("Create a backup from Save folders to see it here.", "Create a backup from Save folders to see it here."))
             }
             ForEach(Array(records.dropFirst(min(page, pages - 1) * 6).prefix(6))) { backup in
                 Panel(padding: 14) {
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(backup.created.formatted()).font(.subheadline.bold())
-                            Text(reason(backup) + " · " + model.tr("\(backup.fileCount) 个文件", "\(backup.fileCount) files")).font(.caption).foregroundStyle(.secondary)
+                            Text(reason(backup) + " · " + model.tr("\(backup.fileCount) files", "\(backup.fileCount) files")).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button(model.tr("Open", "Open")) { model.openFolder(URL(fileURLWithPath: backup.directory)) }.disabled(!exists(backup))
@@ -107,7 +107,7 @@ struct GameSaveBackupList: View {
                         }.disabled(!exists(backup) || model.busy || model.steamRunning)
                     }
                     Text(backup.directory).font(.system(size: 10, design: .monospaced)).lineLimit(2).textSelection(.enabled).foregroundStyle(.secondary)
-                    if !exists(backup) { Label(model.tr("备份目录暂不可用，请检查外置磁盘。", "Backup unavailable; check external drives."), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Palette.amber) }
+                    if !exists(backup) { Label(model.tr("Backup unavailable; check external drives.", "Backup unavailable; check external drives."), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Palette.amber) }
                 }
             }
             if pages > 1 {

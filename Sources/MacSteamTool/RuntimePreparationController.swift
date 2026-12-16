@@ -62,7 +62,7 @@ import MacSteamToolCore
             state = .installing
             if needed {
                 try await install()
-                guard !(try await inspect()) else { throw AppFailure("准备后校验未通过，已保留恢复记录 / Preparation verification failed; recovery records were retained") }
+                guard !(try await inspect()) else { throw AppFailure("Preparation verification failed; recovery records were retained") }
             }
             if let backend = pendingBackend {
                 if steamRunning() { state = .waitingForSteam; return }

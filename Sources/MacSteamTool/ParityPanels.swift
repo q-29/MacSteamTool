@@ -14,8 +14,8 @@ struct LibraryFallbackSettings: View {
                 if model.preferences.remotePackageMode == "direct" {
                     TextField("HTTPS ZIP URL · {app}", text: Binding(get: { model.preferences.remotePackageURL ?? RemoteLuaPackage.defaultTemplate }, set: { model.preferences.remotePackageURL = $0 })).textFieldStyle(.roundedBorder)
                 }
-                Text(model.tr("入库时自动按需使用，通常无需修改。自定义地址必须使用 HTTPS，并以 {app} 代表 AppID。", "Used automatically when needed. Usually no changes are necessary. Custom URLs require HTTPS and {app} for the AppID.")).font(.caption).foregroundStyle(.secondary)
-                Text(model.tr("程序会先检查 Steam 本机的 Depot 缓存。远程仓库未补齐时，再尝试 Internet Archive、KeySteam、ManifestHub3 和 Steam-lua 镜像。", "Import checks Steam's local depot cache first. If the remote repository leaves gaps, it tries Internet Archive, KeySteam, ManifestHub3, and the Steam-lua mirror.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Used automatically when needed. Usually no changes are necessary. Custom URLs require HTTPS and {app} for the AppID.", "Used automatically when needed. Usually no changes are necessary. Custom URLs require HTTPS and {app} for the AppID.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Import checks Steam's local depot cache first. If the remote repository leaves gaps, it tries Internet Archive, KeySteam, ManifestHub3, and the Steam-lua mirror.", "Import checks Steam's local depot cache first. If the remote repository leaves gaps, it tries Internet Archive, KeySteam, ManifestHub3, and the Steam-lua mirror.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -40,7 +40,7 @@ struct ManifestHubPanel: View {
                     }
                 }
                 Text(status).font(.caption).foregroundStyle(.secondary)
-                Text(model.tr("Key 保存在钥匙串。本地有效期为保存后 24 小时，不代表服务器承诺的期限；服务端拒绝时停止 Hub 监听，不切换到其他来源。", "Key is kept in Keychain. Local validity is 24 hours after saving, not a server expiry guarantee. A rejected key stops Hub monitoring without switching sources.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Key is kept in Keychain. Local validity is 24 hours after saving, not a server expiry guarantee. A rejected key stops Hub monitoring without switching sources.", "Key is kept in Keychain. Local validity is 24 hours after saving, not a server expiry guarantee. A rejected key stops Hub monitoring without switching sources.")).font(.caption).foregroundStyle(.secondary)
             }
         }.onAppear { updateStatus() }
     }
@@ -65,19 +65,19 @@ private struct DiscoveryChartsContent: View {
             HStack {
                 Button { withAnimation { isExpanded.toggle() } } label: {
                     Label(model.tr("Popular · XiaoHeiHe", "Popular · XiaoHeiHe"), systemImage: isExpanded ? "chevron.down" : "chevron.right").font(.headline)
-                }.buttonStyle(.plain).accessibilityValue(model.tr(isExpanded ? "已展开" : "已折叠", isExpanded ? "Expanded" : "Collapsed"))
+                }.buttonStyle(.plain).accessibilityValue(model.tr(isExpanded ? "Expanded" : "Collapsed", isExpanded ? "Expanded" : "Collapsed"))
                 if flow.loading { ProgressView().controlSize(.small) }
                 Spacer()
                 Button(model.tr("Refresh charts", "Refresh charts")) { flow.load() }.disabled(flow.loading || flow.loadingMore)
             }
             if isExpanded {
                 if flow.loading {
-                    Text(model.tr("正在获取最新热门榜单…", "Loading the latest popular games…")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Loading the latest popular games…", "Loading the latest popular games…")).font(.caption).foregroundStyle(.secondary)
                 } else if let updated = flow.updated {
-                    Text(model.tr("更新于 · ", "Updated · ") + updated.formatted(date: .abbreviated, time: .standard)).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Updated · ", "Updated · ") + updated.formatted(date: .abbreviated, time: .standard)).font(.caption).foregroundStyle(.secondary)
                 }
                 if !flow.error.isEmpty {
-                    Text(model.tr("榜单加载失败：", "Could not load charts: ") + flow.error).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Could not load charts: ", "Could not load charts: ") + flow.error).font(.caption).foregroundStyle(.secondary)
                 }
                 if !flow.popular.isEmpty { DiscoveryChartRow(flow: flow, title: model.tr("Popular", "Popular"), games: flow.popular) }
             }

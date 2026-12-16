@@ -12,7 +12,7 @@ private struct ConnectToolPage: View {
     @ViewState<String> private var section = "room"
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageHeader(title: model.tr("Multiplayer", "Multiplayer"), subtitle: model.tr("通过 Steam 网络与 Windows connecttool-qt 玩家连接。", "Connect with Windows connecttool-qt players through Steam networking.")) {
+            PageHeader(title: model.tr("Multiplayer", "Multiplayer"), subtitle: model.tr("Connect with Windows connecttool-qt players through Steam networking.", "Connect with Windows connecttool-qt players through Steam networking.")) {
                 MultiplayerServiceToggle(client: client)
             }
             HStack {
@@ -62,8 +62,8 @@ private struct ConnectSession: View {
                 }
             }
             HStack {
-                TextField(model.tr("房间 ID 或房主 SteamID64", "Room ID or host SteamID64"), text: $client.target).textFieldStyle(.roundedBorder)
-                TextField(model.tr("创建房间的名称", "Name for your room"), text: $client.roomName).textFieldStyle(.roundedBorder)
+                TextField(model.tr("Room ID or host SteamID64", "Room ID or host SteamID64"), text: $client.target).textFieldStyle(.roundedBorder)
+                TextField(model.tr("Name for your room", "Name for your room"), text: $client.roomName).textFieldStyle(.roundedBorder)
                 Toggle(model.tr("Public room", "Public room"), isOn: $client.published)
             }.disabled(client.state.active || client.starting)
             if client.mode == 0 {
@@ -76,7 +76,7 @@ private struct ConnectSession: View {
                         Text(model.tr("Local listening port", "Local listening port")).font(.caption).foregroundStyle(.secondary)
                         TextField("8888", text: $client.bindPort).textFieldStyle(.roundedBorder)
                     }
-                    Text(model.tr("加入后连接 localhost:", "After joining, connect to localhost:") + (client.state.active ? String(client.state.localBindPort ?? 8888) : client.bindPort)).font(.caption).textSelection(.enabled)
+                    Text(model.tr("After joining, connect to localhost:", "After joining, connect to localhost:") + (client.state.active ? String(client.state.localBindPort ?? 8888) : client.bindPort)).font(.caption).textSelection(.enabled)
                 }.disabled(client.state.active || client.starting)
             } else if client.running {
                 ConnectTunSetup(setup: client.tun, active: client.state.active)
@@ -85,7 +85,7 @@ private struct ConnectSession: View {
             if client.state.active {
                 Divider()
                 HStack {
-                    VStack(alignment: .leading) { Text(client.state.lobbyName ?? "").font(.headline); Text(client.state.isHost == true ? model.tr("你是房主", "You are hosting") : model.tr("已加入房间", "Joined room")).font(.caption).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading) { Text(client.state.lobbyName ?? "").font(.headline); Text(client.state.isHost == true ? model.tr("You are hosting", "You are hosting") : model.tr("Joined room", "Joined room")).font(.caption).foregroundStyle(.secondary) }
                     Spacer()
                     CopyValue(title: model.tr("Room ID", "Room ID"), value: client.state.lobbyId ?? "")
                     CopyValue(title: model.tr("Host", "Host"), value: client.state.hostSteamId ?? "")
@@ -100,7 +100,7 @@ private struct ConnectTunSetup: View {
     let active: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(model.tr("macOS 自带虚拟网卡，无需下载驱动。首次启用需要授权安装网络助手。", "macOS includes the virtual network interface. Authorize the helper once; no driver download is needed.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("macOS includes the virtual network interface. Authorize the helper once; no driver download is needed.", "macOS includes the virtual network interface. Authorize the helper once; no driver download is needed.")).font(.caption).foregroundStyle(.secondary)
             HStack {
                 if setup.busy { ProgressView().controlSize(.small) }
                 Image(systemName: setup.ready ? "checkmark.circle.fill" : "network").foregroundStyle(setup.ready ? Palette.green : Palette.amber)
@@ -182,7 +182,7 @@ private struct ConnectChatPanel: View {
                 .onChange(of: client.state.messages?.last?.id) { _, id in if let id { proxy.scrollTo(id, anchor: .bottom) } }
             }
             HStack {
-                TextField(model.tr("输入消息…", "Message…"), text: $client.draft).textFieldStyle(.roundedBorder).onSubmit { client.sendChat() }
+                TextField(model.tr("Message…", "Message…"), text: $client.draft).textFieldStyle(.roundedBorder).onSubmit { client.sendChat() }
                 Button(model.tr("Send", "Send")) { client.sendChat() }.disabled(client.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }.disabled((client.state.lobbyId ?? "").isEmpty)
         }
@@ -199,7 +199,7 @@ private struct ConnectPeople: View {
                 Text(model.tr("Friends", "Friends")).tag(true)
             }.pickerStyle(.segmented).labelsHidden()
             HStack {
-                if friends { TextField(model.tr("搜索好友", "Find friends"), text: $client.friendFilter).textFieldStyle(.roundedBorder).onChange(of: client.friendFilter) { _, _ in client.refreshFriends() } }
+                if friends { TextField(model.tr("Find friends", "Find friends"), text: $client.friendFilter).textFieldStyle(.roundedBorder).onChange(of: client.friendFilter) { _, _ in client.refreshFriends() } }
                 Spacer(); Button { if friends { client.refreshFriends() } else { client.refreshMembers() } } label: { Image(systemName: "arrow.clockwise") }.disabled(!client.running)
             }
             ScrollView {
@@ -252,7 +252,7 @@ private struct ConnectLobbies: View {
     var body: some View {
         Panel {
             HStack {
-                TextField(model.tr("搜索房间或房主", "Find room or host"), text: $client.lobbyFilter).textFieldStyle(.roundedBorder).onChange(of: client.lobbyFilter) { _, _ in filter() }
+                TextField(model.tr("Find room or host", "Find room or host"), text: $client.lobbyFilter).textFieldStyle(.roundedBorder).onChange(of: client.lobbyFilter) { _, _ in filter() }
                 Picker(model.tr("Sort", "Sort"), selection: $client.lobbySort) {
                     Text(model.tr("Members", "Members")).tag(0); Text(model.tr("Name", "Name")).tag(1); Text(model.tr("Latency", "Latency")).tag(2)
                 }.frame(width: 180).onChange(of: client.lobbySort) { _, _ in filter() }
@@ -276,14 +276,14 @@ private struct ConnectNetwork: View {
     var body: some View {
         Panel {
             Text(model.tr("Connection status", "Connection status")).font(.headline)
-            LabeledContent("Steam", value: client.state.steamReady == true ? model.tr("已连接", "Connected") : model.tr("未连接", "Disconnected"))
+            LabeledContent("Steam", value: client.state.steamReady == true ? model.tr("Connected", "Connected") : model.tr("Disconnected", "Disconnected"))
             LabeledContent(model.tr("Current mode", "Current mode"), value: client.state.connectionMode == 1 ? "TUN" : "TCP")
             LabeledContent(model.tr("Best relay latency", "Best relay latency"), value: (client.state.relayPing ?? -1) >= 0 ? "\(client.state.relayPing!) ms" : "—")
             LabeledContent(model.tr("TCP clients", "TCP clients"), value: String(client.state.tcpClients ?? 0))
             LabeledContent(model.tr("TUN interface", "TUN interface"), value: client.state.tunDeviceName ?? "—")
             CopyValue(title: model.tr("Virtual IP", "Virtual IP"), value: client.state.tunLocalIp ?? "")
             Divider(); Text(model.tr("Steam relay locations", "Steam relay locations")).font(.headline)
-            if (client.state.relayPops ?? []).isEmpty { Text(model.tr("等待 Steam 网络测量…", "Waiting for Steam network measurements…")).foregroundStyle(.secondary) }
+            if (client.state.relayPops ?? []).isEmpty { Text(model.tr("Waiting for Steam network measurements…", "Waiting for Steam network measurements…")).foregroundStyle(.secondary) }
             ForEach(client.state.relayPops ?? []) { pop in
                 HStack { Text(pop.name).font(.system(.body, design: .monospaced)); Spacer(); if let via = pop.via { Text("via " + via).foregroundStyle(.secondary) }; Text(pop.ping >= 0 ? "\(pop.ping) ms" : "—").frame(width: 85, alignment: .trailing) }
             }
@@ -296,9 +296,9 @@ private struct ConnectAbout: View {
     var body: some View {
         Panel {
             Text("ConnectTool 1.6.0 · Steamworks").font(.headline)
-            Text(model.tr("房间、聊天与网络服务直接集成在本页。Windows 玩家使用 connecttool-qt，双方登录 Steam 后使用同一种模式加入房间。", "Rooms, chat and networking are integrated into this page. Windows players use connecttool-qt. Sign into Steam and join a room using the same mode."))
-            Text(model.tr("TCP：房主填写游戏监听端口，加入方连接本地映射端口。TUN：在游戏中连接房主的虚拟 IP。游戏版本及跨平台局域网/直连支持须相互兼容。", "TCP: the host enters the game port, and guests connect to the local forwarded port. TUN: connect to the host's virtual IP in the game. Game versions and cross-platform LAN/direct connection support must be compatible."))
-            Text(model.tr("切换页面或关闭主窗口后仍会保持连接，退出本程序后断开。首次配置 TUN 需要管理员授权。", "Connections stay active across page changes and when the window closes. Quitting disconnects. Initial TUN setup requires administrator authorization.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Rooms, chat and networking are integrated into this page. Windows players use connecttool-qt. Sign into Steam and join a room using the same mode.", "Rooms, chat and networking are integrated into this page. Windows players use connecttool-qt. Sign into Steam and join a room using the same mode."))
+            Text(model.tr("TCP: the host enters the game port, and guests connect to the local forwarded port. TUN: connect to the host's virtual IP in the game. Game versions and cross-platform LAN/direct connection support must be compatible.", "TCP: the host enters the game port, and guests connect to the local forwarded port. TUN: connect to the host's virtual IP in the game. Game versions and cross-platform LAN/direct connection support must be compatible."))
+            Text(model.tr("Connections stay active across page changes and when the window closes. Quitting disconnects. Initial TUN setup requires administrator authorization.", "Connections stay active across page changes and when the window closes. Quitting disconnects. Initial TUN setup requires administrator authorization.")).font(.caption).foregroundStyle(.secondary)
             HStack {
                 Link(model.tr("Windows download / project", "Windows download / project"), destination: URL(string: "https://github.com/moeleak/connecttool-qt/releases/tag/v1.6.0")!)
             }

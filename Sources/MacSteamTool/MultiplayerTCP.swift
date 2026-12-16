@@ -43,7 +43,7 @@ import Network
     func start(peer: UInt64, bindPort: UInt16) throws {
         if host {
             listenSocket = sdk.api.listen()
-            guard listenSocket != 0 else { throw AppFailure("无法监听 Steam P2P 端口 / Steam listen failed") }
+            guard listenSocket != 0 else { throw AppFailure("Steam listen failed") }
             return
         }
         target = peer
@@ -91,7 +91,7 @@ import Network
 
     private func dial(relay: Bool) throws {
         let h = sdk.api.connect(target, relay)
-        guard h != 0 else { throw AppFailure("无法连接房主 / Steam connection failed") }
+        guard h != 0 else { throw AppFailure("Steam connection failed") }
         connections[h] = target
         relayAttempt = relay
         connectingSince = ProcessInfo.processInfo.systemUptime
@@ -118,7 +118,7 @@ import Network
                 if !hadConnection && !relayAttempt {
                     do { try dial(relay: true) } catch { onFailure(error.localizedDescription) }
                 } else {
-                    onFailure("与房主的连接已断开 / Host disconnected")
+                    onFailure("Host disconnected")
                 }
             }
         }

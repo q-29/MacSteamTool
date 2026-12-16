@@ -12,7 +12,7 @@ extension AppModel {
             let active = state == .preparing || state == .installing
             if active {
                 self.preparationOwnsBusy = true; self.busy = true; self.canCancelOperation = false
-                self.progress = self.tr("正在自动准备游戏环境", "Preparing your gaming environment automatically")
+                self.progress = self.tr("Preparing your gaming environment automatically", "Preparing your gaming environment automatically")
             } else if self.preparationOwnsBusy {
                 self.preparationOwnsBusy = false; self.busy = false; self.canCancelOperation = true
                 self.refresh()
@@ -51,7 +51,7 @@ extension AppModel {
             return try SteamCompatibility.globalTool(config) == tool
         }
         flow.install = { [weak self, weak flow] in
-            guard let self, let prepared else { throw AppFailure("准备记录已失效，请重试 / Preparation expired; retry") }
+            guard let self, let prepared else { throw AppFailure("Preparation expired; retry") }
             if self.preferences.steamAppPath != prepared.paths.steamApp.path {
                 var preferences = self.preferences; preferences.steamAppPath = prepared.paths.steamApp.path
                 let defaults = self.defaults
@@ -61,7 +61,7 @@ extension AppModel {
             let journal = try await OneClickSetup.install(prepared, application: Bundle.main.bundleURL) { [weak flow] message in
                 await flow?.reportProgress(message)
             }
-            self.log(self.tr("Steam 接入已自动准备；恢复记录：", "Steam integration prepared automatically; recovery records: ") + String(journal.backups.count))
+            self.log(self.tr("Steam integration prepared automatically; recovery records: ", "Steam integration prepared automatically; recovery records: ") + String(journal.backups.count))
         }
         flow.installBackend = { [weak self, weak flow] backend in
             guard let self else { return }
@@ -82,11 +82,11 @@ extension AppModel {
                 if try TranslationRuntime.registeredCrossOverTool(paths: paths, source: source) == nil {
                     try await TranslationRuntime.installCrossOver(paths: paths, crossOver: source, application: application)
                 }
-                guard let selected = try TranslationRuntime.registeredCrossOverTool(paths: paths, source: source) else { throw AppFailure("所选 CrossOver 的运行器尚未就绪 / The selected CrossOver runtime is not ready") }
+                guard let selected = try TranslationRuntime.registeredCrossOverTool(paths: paths, source: source) else { throw AppFailure("The selected CrossOver runtime is not ready") }
                 selectedTool = selected
             }
             try SteamCompatibility.chooseDefault(paths: paths, tool: selectedTool)
-            self.log(self.tr("游戏兼容层已就绪", "Game translation backend is ready"))
+            self.log(self.tr("Game translation backend is ready", "Game translation backend is ready"))
         }
         flow.completed = { [weak self] in _ = self?.openPendingSteamRequest() }
         return flow
@@ -112,7 +112,7 @@ extension AppModel {
         flow.installBackend = { [weak self, weak flow] backend in
             if case .crossOver(let app) = backend {
                 guard GuideEnvironment.isCrossOverApplication(app) else {
-                    throw AppFailure("请选择包含 Wine 运行器的 CrossOver 应用 / Select a CrossOver app containing its Wine runner")
+                    throw AppFailure("Select a CrossOver app containing its Wine runner")
                 }
                 self?.previewCrossOver = app
                 return
@@ -121,7 +121,7 @@ extension AppModel {
             guard temporaryRoots.contains(where: { home.path.hasPrefix($0.standardizedFileURL.resolvingSymlinksInPath().path + "/") }),
                   [paths.data, paths.cache.appendingPathComponent("FreeRuntime"), FreeRuntime.root(paths),
                    FreeRuntime.tool(paths), paths.steam.appendingPathComponent("config"), paths.steamApp].allSatisfy({ $0.resolvingSymlinksInPath().path.hasPrefix(home.path + "/") }) else {
-                throw AppFailure("请使用独立的临时目录测试 Wine 安装 / Use a private temporary directory to test Wine installation")
+                throw AppFailure("Use a private temporary directory to test Wine installation")
             }
             if case .localWine(let source) = backend {
                 try await LocalWine.register(source, paths: paths, home: home, requireIdle: {})
@@ -131,7 +131,7 @@ extension AppModel {
             }
             if !FreeRuntime.graphicsReady(paths) {
                 guard await OneClickSetup.rosettaAvailable() else {
-                    throw AppFailure("Wine 需要 Rosetta 2，请先在 macOS 中安装，然后重试 / Install Rosetta 2 in macOS before retrying Wine setup")
+                    throw AppFailure("Install Rosetta 2 in macOS before retrying Wine setup")
                 }
                 let resources = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/FreeRuntime")
                 try await FreeRuntime.install(paths: paths, resources: resources, installerHome: home,
@@ -139,7 +139,7 @@ extension AppModel {
                     await flow?.reportProgress(message)
                 }
                 guard FreeRuntime.graphicsReady(paths) else {
-                    throw AppFailure("隔离目录中的 Wine 文件不完整，请重试 / Wine files in the isolated directory are incomplete. Retry setup.")
+                    throw AppFailure("Wine files in the isolated directory are incomplete. Retry setup.")
                 }
             }
             if LocalWine.isDefault(paths) {
@@ -158,7 +158,7 @@ extension AppModel {
         pendingSteamLaunch = nil
         run(tr("Open Steam", "Open Steam")) {
             guard !RuntimeInstaller.backups(selected).contains(where: \.interrupted) else {
-                throw AppFailure("请先在诊断与恢复中恢复中断的安装 / Recover the interrupted installation in Diagnostics and recovery first")
+                throw AppFailure("Recover the interrupted installation in Diagnostics and recovery first")
             }
             switch request {
             case .url(let url): try await self.openSteamApplication(selected.steamApp, url)

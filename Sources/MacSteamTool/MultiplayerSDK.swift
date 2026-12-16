@@ -11,11 +11,11 @@ final class MultiplayerSDK {
 
     init(url: URL) throws {
         guard let image = dlopen(url.path, RTLD_NOW | RTLD_LOCAL) else {
-            throw AppFailure("无法加载 Steamworks 联机组件 / " + String(cString: dlerror()))
+            throw AppFailure("Failed to load Steamworks multiplayer component: " + String(cString: dlerror()))
         }
         guard let symbol = dlsym(image, "MacMultiplayerBindingsV1") else {
             dlclose(image)
-            throw AppFailure("联机组件版本不兼容 / Incompatible Steamworks adapter")
+            throw AppFailure("Incompatible Steamworks adapter")
         }
         self.image = image
         let get = unsafeBitCast(symbol, to: (@convention(c) () -> UnsafePointer<MPFunctions>).self)

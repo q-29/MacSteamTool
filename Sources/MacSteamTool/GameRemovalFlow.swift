@@ -25,7 +25,7 @@ extension AppModel {
         guard !busy, let request = removalRequest else { return }
         if deleteFiles && (request.problem != nil || steamRunning) { return }
         removalRequest = nil
-        run(tr("删除游戏", "Remove game"), cancellable: false) {
+        run(tr("Remove game", "Remove game"), cancellable: false) {
             try SaveGameMetadataStore.remember(paths: self.paths, games: request.games,
                 localized: request.games.compactMap { self.metadata[$0.id] }, language: self.language)
             for game in request.games { try await self.covers.retainCached(appID: game.id, steam: self.paths.steam) }
@@ -38,11 +38,11 @@ extension AppModel {
                             if !fixture { try GameContainers.requireIdle() }
                         })
                         completed += 1
-                        if !retained.isEmpty { self.log(self.tr("未能移入废纸篓，文件保留在：", "Could not move to Trash; retained at: ") + retained.map(\.path).joined(separator: "\n")) }
+                        if !retained.isEmpty { self.log(self.tr("Could not move to Trash; retained at: ", "Could not move to Trash; retained at: ") + retained.map(\.path).joined(separator: "\n")) }
                     }
                 } catch {
                     self.refresh()
-                    throw AppFailure(self.tr("已完成 \(completed)/\(request.games.count) 个游戏。", "Completed \(completed)/\(request.games.count) games. ") + error.localizedDescription)
+                    throw AppFailure(self.tr("Completed \(completed)/\(request.games.count) games. ", "Completed \(completed)/\(request.games.count) games. ") + error.localizedDescription)
                 }
             } else { try self.service.batch(request.games, action: .remove) }
             self.needsRestart = true; self.refresh()
@@ -86,7 +86,7 @@ extension AppModel {
     func importRecoveredContainer(_ backup: ContainerBackup) {
         guard !busy, !steamRunning else { return }
         let paths = paths, fixture = testing
-        run(tr("恢复容器与存档", "Restore container and saves"), cancellable: false) {
+        run(tr("Restore container and saves", "Restore container and saves"), cancellable: false) {
             try await SaveRecovery.restoreContainer(backup, paths: paths, requireIdle: { if !fixture { try GameContainers.requireIdle() } })
             self.saveRecoveryRequest?.containers.removeAll { $0.id == backup.id }
             let directory = backup.runtime.subdirectory
@@ -102,7 +102,7 @@ extension AppModel {
     func importRecoveredSave(_ backup: GameSaveBackup) {
         guard !busy, !steamRunning else { return }
         let paths = paths, fixture = testing
-        run(tr("恢复游戏存档", "Restore game saves"), cancellable: false) {
+        run(tr("Restore game saves", "Restore game saves"), cancellable: false) {
             try await Task.detached {
                 try await SaveRecovery.restore(backup, paths: paths, requireIdle: { if !fixture { try GameContainers.requireIdle() } })
             }.value
@@ -111,7 +111,7 @@ extension AppModel {
                 if let ids = self.saveRecoveryRequest?.appIDs { try SaveManagerStore.remindAfterInstall(ids, enabled: false, paths: paths) }
                 self.saveRecoveryRequest = nil
             }
-            self.saveManagerStatus = self.tr("存档已恢复；可以启动游戏继续进度。", "Saves restored; launch the game to continue.")
+            self.saveManagerStatus = self.tr("Saves restored; launch the game to continue.", "Saves restored; launch the game to continue.")
             self.refresh()
         }
     }
@@ -126,18 +126,18 @@ struct GameRemovalSheet: View {
                 Text(model.tr("Also remove installed game files?", "Also remove installed game files?")).font(.title2.bold())
             }
             Text(request.games.map(\.name).joined(separator: "、"))
-            Text(model.tr("仅移除入库会保留游戏和存档。同时删除会先备份并校验检测到的本地存档、备份容器，再将游戏本体、容器和这些存档目录移入废纸篓。云端存档不会删除。", "Removing entries keeps games and saves. Full removal verifies local save backups and backs up containers, then moves installed games, containers and detected save folders to Trash. Cloud saves are retained.")).font(.callout)
+            Text(model.tr("Removing entries keeps games and saves. Full removal verifies local save backups and backs up containers, then moves installed games, containers and detected save folders to Trash. Cloud saves are retained.", "Removing entries keeps games and saves. Full removal verifies local save backups and backs up containers, then moves installed games, containers and detected save folders to Trash. Cloud saves are retained.")).font(.callout)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(request.plans, id: \.game.id) { plan in
                         Text(plan.game.name).font(.headline)
                         ForEach(plan.targets, id: \.path) { Text($0.path).font(.caption.monospaced()).textSelection(.enabled) }
-                        Text(model.tr("检测到 \(plan.saves.count) 个存档目录；未列出的自定义存档请先在存档管理中关联。", "Detected \(plan.saves.count) save folders. Add any unlisted custom saves in Save management first.")).font(.caption).foregroundStyle(.secondary)
+                        Text(model.tr("Detected \(plan.saves.count) save folders. Add any unlisted custom saves in Save management first.", "Detected \(plan.saves.count) save folders. Add any unlisted custom saves in Save management first.")).font(.caption).foregroundStyle(.secondary)
                     }
                     if let problem = request.problem { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            if model.steamRunning { Text(model.tr("同时删除前请退出 Steam 和游戏。", "Quit Steam and games before full removal.")).foregroundStyle(.orange) }
+            if model.steamRunning { Text(model.tr("Quit Steam and games before full removal.", "Quit Steam and games before full removal.")).foregroundStyle(.orange) }
             HStack {
                 Button(model.tr("Cancel", "Cancel")) { model.removalRequest = nil }
                 Spacer()
@@ -157,13 +157,13 @@ struct ReinstallSaveRecoverySheet: View {
             SheetHeader(canClose: !model.busy, onClose: { model.deferSaveRecovery(false) }) {
                 Text(model.tr("Previous save backups found", "Previous save backups found")).font(.title2.bold())
             }
-            Text(model.tr("是否导入备份，继续以前的游戏进度？每个原目录显示最新备份。恢复前会校验备份，并备份目标目录当前内容。", "Import a backup to continue your progress? The latest backup for each original folder is shown. Backups are verified and current saves are backed up before replacement."))
+            Text(model.tr("Import a backup to continue your progress? The latest backup for each original folder is shown. Backups are verified and current saves are backed up before replacement.", "Import a backup to continue your progress? The latest backup for each original folder is shown. Backups are verified and current saves are backed up before replacement."))
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(request.containers) { backup in
                         VStack(alignment: .leading, spacing: 6) {
                             Text("AppID \(backup.appID) · " + (backup.isWine ? "Wine" : "CrossOver")).font(.headline)
-                            Text(model.tr("完整容器备份，包含注册表存档和容器设置。恢复会替换整个容器，现有容器会先备份。也可只恢复下方列出的存档目录。", "Full container backup includes registry saves and settings. Restoring replaces the container after backing up the current one. Alternatively, restore individual save folders below.")).font(.caption)
+                            Text(model.tr("Full container backup includes registry saves and settings. Restoring replaces the container after backing up the current one. Alternatively, restore individual save folders below.", "Full container backup includes registry saves and settings. Restoring replaces the container after backing up the current one. Alternatively, restore individual save folders below.")).font(.caption)
                             Button(model.tr("Restore full container and saves", "Restore full container and saves")) { model.importRecoveredContainer(backup) }
                                 .disabled(model.busy || model.steamRunning || (try? SaveRecovery.installedGame(backup.appID, paths: model.paths)) == nil)
                         }.padding(12).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
@@ -175,12 +175,12 @@ struct ReinstallSaveRecoverySheet: View {
                             if let target = try? SaveRecovery.destination(backup, paths: model.paths) {
                                 Text(model.tr("Restore to: ", "Restore to: ") + target.path).font(.caption)
                                 Button(model.tr("Import this save backup", "Import this save backup")) { model.importRecoveredSave(backup) }.disabled(model.steamRunning || model.busy)
-                            } else { Text(model.tr("请先安装游戏并准备对应容器，再恢复此存档。", "Install the game and prepare its container before restoring.")).font(.caption).foregroundStyle(.orange) }
+                            } else { Text(model.tr("Install the game and prepare its container before restoring.", "Install the game and prepare its container before restoring.")).font(.caption).foregroundStyle(.orange) }
                         }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
             }
-            if model.steamRunning { Text(model.tr("恢复存档前请退出 Steam 和游戏。", "Quit Steam and games before restoring saves.")).foregroundStyle(.orange) }
+            if model.steamRunning { Text(model.tr("Quit Steam and games before restoring saves.", "Quit Steam and games before restoring saves.")).foregroundStyle(.orange) }
             if let message = model.message { Text(message.detail).font(.caption).foregroundStyle(.red) }
             HStack {
                 Button(model.tr("Not now", "Not now")) { model.deferSaveRecovery(false) }

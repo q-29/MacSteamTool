@@ -20,13 +20,13 @@ struct ManifestProviderPanel: View {
             }
             if config.mode == .custom {
                 TextField("https://…/{app}/{depot}/{manifest}", text: $config.url).textFieldStyle(.roundedBorder)
-                Text(model.tr("返回十进制 UInt64，或 JSON 的 manifest_request_code / content 字段。最长等待 5 秒；失败及 Beta 分支回退 Steam。", "Accepts a decimal UInt64 or a manifest_request_code / content JSON field. Five-second timeout; failures and beta branches use Steam.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Accepts a decimal UInt64 or a manifest_request_code / content JSON field. Five-second timeout; failures and beta branches use Steam.", "Accepts a decimal UInt64 or a manifest_request_code / content JSON field. Five-second timeout; failures and beta branches use Steam.")).font(.caption).foregroundStyle(.secondary)
             }
             Button(model.tr("Save and apply live", "Save and apply live")) {
                 do {
                     config.apps = Array(Set(ids.split { $0 == "," || $0 == "，" || $0.isWhitespace }.map(String.init))).sorted()
                     var current = try RuntimeFeatures.load(paths: model.paths); current.manifestProvider = config; try current.save(paths: model.paths)
-                    status = model.tr("已保存；已安装新版扩展的 Steam 会在一秒内读取。", "Saved. Steam with the updated extension reloads it within one second.")
+                    status = model.tr("Saved. Steam with the updated extension reloads it within one second.", "Saved. Steam with the updated extension reloads it within one second.")
                 } catch { model.fail(error) }
             }.disabled(model.busy)
             if !status.isEmpty { Text(status).font(.caption).foregroundStyle(.secondary) }

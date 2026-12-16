@@ -44,6 +44,6 @@ struct PatchTargetPanel: View {
     }
     private func search() {
         let query = searchText
-        model.run(model.tr("查询游戏 AppID", "Find game AppID")) { matches = try await model.api.search(query, language: model.language); searched = true }
+        model.run(model.tr("Find game AppID", "Find game AppID")) { matches = try await model.api.search(query, language: model.language); searched = true }
     }
 }

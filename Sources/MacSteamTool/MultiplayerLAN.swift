@@ -29,7 +29,7 @@ import MacSteamToolCore
         var name = [CChar](repeating: 0, count: 32)
         var error = [CChar](repeating: 0, count: 512)
         descriptor = sdk.api.openTun(&name, 32, &error, 512)
-        guard descriptor >= 0 else { throw AppFailure("虚拟网卡 / TUN: " + String(cString: error)) }
+        guard descriptor >= 0 else { throw AppFailure("TUN: " + String(cString: error)) }
         device = String(cString: name)
         probe()
     }
@@ -204,7 +204,7 @@ import MacSteamToolCore
         for _ in 0..<64 {
             let n = buffer.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress, $0.count) }
             if n < 0 && (errno == EAGAIN || errno == EINTR) { break }
-            guard n > 0 else { throw AppFailure("虚拟网卡已断开 / TUN disconnected") }
+            guard n > 0 else { throw AppFailure("TUN disconnected") }
             guard n >= 24, buffer[3] == UInt8(AF_INET), buffer[4] >> 4 == 4 else { continue }
             let packet = Data(buffer[4..<n])
             let dest = Wire.readIP(packet, at: 16)

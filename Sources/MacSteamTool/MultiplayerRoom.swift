@@ -6,11 +6,11 @@ extension MultiplayerController {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let sdk, lobby != 0, !text.isEmpty else { return }
         guard !text.utf8.contains(0), text.utf8.count <= 2047 else {
-            failure = "消息超出 1.6.0 接收上限 / Message exceeds the 2047-byte receiver limit"
+            failure = "Message exceeds the 2047-byte receiver limit"
             return
         }
         let sent = Data(text.utf8).withUnsafeBytes { sdk.api.chat(lobby, $0.baseAddress, Int32($0.count)) }
-        if sent { draft = "" } else { failure = "消息发送失败 / Chat send failed" }
+        if sent { draft = "" } else { failure = "Chat send failed" }
     }
 
     func receiveChat(_ bytes: Data, from sender: UInt64) {
@@ -54,7 +54,7 @@ extension MultiplayerController {
         if sdk.api.setMetadata(lobby, "ct_pin", String(decoding: bytes, as: UTF8.self)) {
             refreshPin()
         } else {
-            failure = "置顶失败 / Pin failed"
+            failure = "Pin failed"
         }
     }
     func clearPin() {
@@ -73,7 +73,7 @@ extension MultiplayerController {
             cooldown[peer] = now + 3
             refreshFriends()
         } else {
-            failure = "邀请失败 / Invite failed"
+            failure = "Invite failed"
         }
     }
     private func person(_ id: UInt64, sdk: MultiplayerSDK) -> ConnectPerson {
@@ -107,7 +107,7 @@ extension MultiplayerController {
             let id = sdk.api.friendAt(i)
             var friend = person(id, sdk: sdk)
             friend.online = sdk.api.personaState(id) != 0
-            friend.status = friend.online == true ? "在线 / Online" : "离线 / Offline"
+            friend.status = friend.online == true ? "Online" : "Offline"
             friend.inviteCooldown = Int(ceil((cooldown[id] ?? now) - now))
             if friendFilter.isEmpty || friend.displayName.localizedCaseInsensitiveContains(friendFilter)
                 || friend.steamId.contains(friendFilter)
@@ -201,12 +201,12 @@ extension MultiplayerController {
         for (h, peer) in tcp?.peers ?? [:] {
             var relay = false
             let p = sdk.api.connectionPing(h, &relay)
-            if p >= 0 { measured[peer] = (Int(p), relay ? "中继" : "P2P") }
+            if p >= 0 { measured[peer] = (Int(p), relay ? "Relay" : "P2P") }
         }
         for peer in lan?.peers ?? [] {
             var relay = false
             let p = sdk.api.vpnPing(peer, &relay)
-            if p >= 0 { measured[peer] = (Int(p), relay ? "中继" : "P2P") }
+            if p >= 0 { measured[peer] = (Int(p), relay ? "Relay" : "P2P") }
         }
         pings.merge(measured) { _, new in new }
         if state.isHost == true, tcp != nil, lobby != 0, !measured.isEmpty {

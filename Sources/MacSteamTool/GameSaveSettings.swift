@@ -11,7 +11,7 @@ struct GameSaveSettings: View {
         VStack(alignment: .leading, spacing: 16) {
             Panel {
                 Label(model.tr("Backup destination", "Backup destination"), systemImage: "externaldrive").font(.headline)
-                Text(model.tr("仅用于此游戏的手动备份；留空则每次询问。每次备份都会创建独立副本，不覆盖已有备份。", "Used only for this game's manual backups. Leave empty to choose each time. Each backup creates a separate copy.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Used only for this game's manual backups. Leave empty to choose each time. Each backup creates a separate copy.", "Used only for this game's manual backups. Leave empty to choose each time. Each backup creates a separate copy.")).font(.caption).foregroundStyle(.secondary)
                 HStack {
                     TextField(model.tr("Ask each time…", "Ask each time…"), text: $options.backupDirectory).textFieldStyle(.roundedBorder).accessibilityIdentifier("save-backup-directory")
                     Button(model.tr("Choose…", "Choose…")) { if let url = chooseFolder() { options.backupDirectory = url.path } }
@@ -26,19 +26,19 @@ struct GameSaveSettings: View {
                         if let url = chooseFolder(), !options.customFolders.contains(url.path) { options.customFolders.append(url.path) }
                     }
                 }
-                Text(model.tr("选择此游戏的存档文件夹，用于本地备份与恢复。", "Choose the folders this game uses for local backup and restore.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Choose the folders this game uses for local backup and restore.", "Choose the folders this game uses for local backup and restore.")).font(.caption).foregroundStyle(.secondary)
                 if options.customFolders.isEmpty { Text(model.tr("No custom folders added", "No custom folders added")).font(.caption).foregroundStyle(.secondary).padding(.vertical, 6) }
                 ForEach(options.customFolders, id: \.self) { path in
                     HStack {
                         Text(path).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).lineLimit(2)
                         Spacer()
                         Button { options.customFolders.removeAll { $0 == path } } label: { Image(systemName: "minus.circle") }
-                            .help(model.tr("仅移除关联，不删除文件", "Unlink only; do not delete files"))
+                            .help(model.tr("Unlink only; do not delete files", "Unlink only; do not delete files"))
                     }
                 }
             }
             HStack {
-                Text(model.tr("设置仅对当前游戏生效；移除目录只取消关联。", "Settings apply only to this game. Removing a folder only unlinks it.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.tr("Settings apply only to this game. Removing a folder only unlinks it.", "Settings apply only to this game. Removing a folder only unlinks it.")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(model.tr("Save folder settings", "Save folder settings")) { model.saveGameOptions(options, appID: game.id) }
                     .buttonStyle(.borderedProminent).disabled(model.busy || options == savedOptions).accessibilityIdentifier("save-folder-settings")

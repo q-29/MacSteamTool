@@ -39,10 +39,10 @@ extension AppModel {
 
     func performSaveBackup(_ save: SaveLocation, parent: URL) {
         let target = parent.appendingPathComponent("\(save.appID)-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(6))")
-        run(tr("备份并校验存档", "Back up and verify saves"), cancellable: false) {
+        run(tr("Back up and verify saves", "Back up and verify saves"), cancellable: false) {
             let count = try await Task.detached { try Saves.backup(save.url, to: target) }.value
             let warning = await self.recordSaveBackup(save, directory: target, reason: "manual", knownCount: count)
-            self.saveManagerStatus = self.tr("已备份并校验 \(count) 个文件：", "Backed up and verified \(count) files: ") + target.path + (warning.map { "\n" + $0 } ?? "")
+            self.saveManagerStatus = self.tr("Backed up and verified \(count) files: ", "Backed up and verified \(count) files: ") + target.path + (warning.map { "\n" + $0 } ?? "")
             self.log("SHA-256 verified: \(count) files"); self.refresh()
         }
     }
@@ -55,15 +55,15 @@ extension AppModel {
             }.value
             return nil
         } catch {
-            let warning = tr("备份文件已保留，但历史登记失败，请保留此路径：", "Backup files retained, but history registration failed; keep this path: ") + directory.path + "\n" + error.localizedDescription
+            let warning = tr("Backup files retained, but history registration failed; keep this path: ", "Backup files retained, but history registration failed; keep this path: ") + directory.path + "\n" + error.localizedDescription
             log(warning); return warning
         }
     }
     func saveGameOptions(_ options: GameSaveOptions, appID: Int) {
         let paths = paths
-        run(tr("保存游戏存档设置", "Save game save settings")) {
+        run(tr("Save game save settings", "Save game save settings")) {
             try await Task.detached { try SaveManagerStore.saveOptions(options, appID: appID, paths: paths) }.value
-            self.saveManagerStatus = self.tr("此游戏的目录与备份设置已保存；未移动或修改存档。", "Folder and backup preferences saved for this game; no save files moved or changed.")
+            self.saveManagerStatus = self.tr("Folder and backup preferences saved for this game; no save files moved or changed.", "Folder and backup preferences saved for this game; no save files moved or changed.")
             self.refresh()
         }
     }

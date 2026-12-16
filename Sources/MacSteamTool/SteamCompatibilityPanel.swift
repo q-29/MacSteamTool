@@ -10,12 +10,12 @@ struct SteamCompatibilityPanel: View {
     var body: some View {
         Panel {
             Text(model.tr("Automatic runtime for imported games", "Automatic runtime for imported games")).font(.headline)
-            Text(model.tr("已启用：只有 Windows 可用内容时，自动选择已安装的 Wine 或 CrossOver，优先保留全局偏好。保留已有逐游戏设置和可用 macOS 内容。Steam 运行时先排队，退出后自动备份应用。", "Enabled: Windows-only content uses an installed Wine or CrossOver backend, respecting the global preference. Existing per-game settings and available macOS content are preserved. Changes queue while Steam runs and apply with a backup after it exits.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Enabled: Windows-only content uses an installed Wine or CrossOver backend, respecting the global preference. Existing per-game settings and available macOS content are preserved. Changes queue while Steam runs and apply with a backup after it exits.", "Enabled: Windows-only content uses an installed Wine or CrossOver backend, respecting the global preference. Existing per-game settings and available macOS content are preserved. Changes queue while Steam runs and apply with a backup after it exits.")).font(.caption).foregroundStyle(.secondary)
             if !model.automaticCompatibilityStatus.isEmpty { Text(model.automaticCompatibilityStatus).font(.caption).textSelection(.enabled) }
             Button(model.tr("Retry pending games", "Retry pending games")) { model.reconcileAutomaticCompatibility(force: true) }.disabled(model.busy || model.automaticCompatibilityTask != nil)
             Divider()
             Text(model.tr("Choose a Windows runtime by AppID", "Choose a Windows runtime by AppID")).font(.headline)
-            Text(model.tr("适用于库中尚未显示的游戏，或标记支持 macOS 却使用 Windows EXE 的游戏。只修改这个 AppID；先退出 Steam，保存后重新启动。", "For games not yet visible in the library, or games marked for macOS that use a Windows EXE. Changes only this AppID. Quit Steam before saving and restart afterwards.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("For games not yet visible in the library, or games marked for macOS that use a Windows EXE. Changes only this AppID. Quit Steam before saving and restart afterwards.", "For games not yet visible in the library, or games marked for macOS that use a Windows EXE. Changes only this AppID. Quit Steam before saving and restart afterwards.")).font(.caption).foregroundStyle(.secondary)
             HStack {
                 TextField("AppID", text: $appID).textFieldStyle(.roundedBorder).frame(width: 130).onChange(of: appID) { _, _ in readCurrent() }
                 Picker(model.tr("Runtime", "Runtime"), selection: $tool) {
@@ -31,7 +31,7 @@ struct SteamCompatibilityPanel: View {
                     }
                 }.disabled(model.busy || model.steamRunning || TextUtil.validID(appID) == nil)
             }
-            Text(model.tr("手动保存优先，包括“跟随 Steam 默认设置”；以后重新导入也不会自动覆盖。", "Manual choices take priority, including Steam defaults; reimporting will not override them.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.tr("Manual choices take priority, including Steam defaults; reimporting will not override them.", "Manual choices take priority, including Steam defaults; reimporting will not override them.")).font(.caption).foregroundStyle(.secondary)
             if !current.isEmpty { Text(current).font(.caption).foregroundStyle(.secondary) }
             HStack {
                 Button(model.tr("Reload", "Reload"), action: reload)

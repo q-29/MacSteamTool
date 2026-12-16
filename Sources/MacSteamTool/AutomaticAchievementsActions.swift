@@ -25,13 +25,13 @@ extension AppModel {
         func ids(_ values: [Int]) -> String { values.map(String.init).joined(separator: ", ") }
         var messages: [String] = []
         if !report.applied.isEmpty {
-            let text = tr("兼容成就已自动准备：", "Compatibility achievements prepared: ") + ids(report.applied)
+            let text = tr("Compatibility achievements prepared: ", "Compatibility achievements prepared: ") + ids(report.applied)
             log(text); messages.append(text)
         }
-        if !report.waitingForLogin.isEmpty { messages.append(tr("等待 Steam 登录后获取成就定义：", "Waiting for Steam sign-in to fetch definitions: ") + ids(report.waitingForLogin)) }
+        if !report.waitingForLogin.isEmpty { messages.append(tr("Waiting for Steam sign-in to fetch definitions: ", "Waiting for Steam sign-in to fetch definitions: ") + ids(report.waitingForLogin)) }
         if !report.waitingForExit.isEmpty {
             needsRestart = true
-            messages.append(tr("定义已取得，退出 Steam 后自动应用：", "Definitions ready; apply after Steam exits: ") + ids(report.waitingForExit))
+            messages.append(tr("Definitions ready; apply after Steam exits: ", "Definitions ready; apply after Steam exits: ") + ids(report.waitingForExit))
         }
         for id in report.failures.keys.sorted() { messages.append("App \(id): " + report.failures[id]!) }
         automaticAchievementsStatus = messages.joined(separator: "\n")

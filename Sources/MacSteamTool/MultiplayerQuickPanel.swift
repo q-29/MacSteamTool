@@ -3,11 +3,11 @@ import MacSteamToolCore
 
 extension MultiplayerController {
     func statusText(_ model: AppModel) -> String {
-        if starting { return model.tr("正在进入房间…", "Opening room…") }
-        guard running else { return model.tr("已关闭", "Off") }
-        guard state.steamReady == true else { return model.tr("等待 Steam 登录…", "Waiting for Steam sign-in…") }
-        guard state.active else { return model.tr("Steam 已连接 · 尚未加入房间", "Steam connected · No room joined") }
-        return state.isHost == true ? model.tr("你是房主", "Hosting") : model.tr("已加入房间", "Room joined")
+        if starting { return model.tr("Opening room…", "Opening room…") }
+        guard running else { return model.tr("Off", "Off") }
+        guard state.steamReady == true else { return model.tr("Waiting for Steam sign-in…", "Waiting for Steam sign-in…") }
+        guard state.active else { return model.tr("Steam connected · No room joined", "Steam connected · No room joined") }
+        return state.isHost == true ? model.tr("Hosting", "Hosting") : model.tr("Room joined", "Room joined")
     }
 }
 
@@ -34,13 +34,13 @@ struct MultiplayerSteamPrompt: View {
 
     var body: some View {
         if !client.running {
-            Text(model.tr("开启联机将自动打开 Steam，请先登录 Steam 账号。", "Turning on multiplayer opens Steam. Sign in to your Steam account to connect."))
+            Text(model.tr("Turning on multiplayer opens Steam. Sign in to your Steam account to connect.", "Turning on multiplayer opens Steam. Sign in to your Steam account to connect."))
                 .font(.caption).foregroundStyle(.secondary)
         } else if client.state.steamReady != true {
             HStack {
                 ProgressView().controlSize(.small)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.tr("请在 Steam 中登录账号，应用会每 3 秒自动检测连接。", "Sign in to Steam. The app checks the connection every 3 seconds."))
+                    Text(model.tr("Sign in to Steam. The app checks the connection every 3 seconds.", "Sign in to Steam. The app checks the connection every 3 seconds."))
                         .help(client.state.status ?? "")
                     if let error = client.steamLaunchError {
                         Text(error).foregroundStyle(.red).textSelection(.enabled)

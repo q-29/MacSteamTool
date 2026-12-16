@@ -50,7 +50,7 @@ struct SaveManagerWindow: View {
                 case .games:
                     HSplitView {
                         VStack(spacing: 8) {
-                            HStack { Image(systemName: "magnifyingglass"); TextField(model.tr("搜索游戏或 AppID", "Game name or AppID"), text: $search).textFieldStyle(.plain) }.padding(10).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8)).padding([.horizontal, .top], 12)
+                            HStack { Image(systemName: "magnifyingglass"); TextField(model.tr("Game name or AppID", "Game name or AppID"), text: $search).textFieldStyle(.plain) }.padding(10).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8)).padding([.horizontal, .top], 12)
                             List(selection: $model.saveManagerGameID) {
                                 ForEach(games) { game in
                                     HStack(spacing: 8) {
@@ -58,17 +58,17 @@ struct SaveManagerWindow: View {
                                             .frame(width: 60).clipShape(RoundedRectangle(cornerRadius: 4))
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(game.name).lineLimit(1)
-                                            Text("App \(game.id) · " + model.tr("\(game.locations.count) 个目录", "\(game.locations.count) folders")).font(.caption).foregroundStyle(.secondary)
+                                            Text("App \(game.id) · " + model.tr("\(game.locations.count) folders", "\(game.locations.count) folders")).font(.caption).foregroundStyle(.secondary)
                                         }
                                     }.padding(.vertical, 5).tag(game.id)
                                 }
                             }.listStyle(.sidebar).accessibilityIdentifier("save-manager-game-list")
-                            Text(model.tr("\(games.count) 款游戏", "\(games.count) games")).font(.caption).foregroundStyle(.secondary).padding(.bottom, 12)
+                            Text(model.tr("\(games.count) games", "\(games.count) games")).font(.caption).foregroundStyle(.secondary).padding(.bottom, 12)
                         }.frame(minWidth: 210, idealWidth: 250, maxWidth: 320)
                         if let game = model.managedSaveGames.first(where: { $0.id == model.saveManagerGameID }) {
                             GameSaveDetail(game: game).id(game.id).frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
                         } else {
-                            EmptyMessage(icon: "externaldrive", title: model.tr("Select a game", "Select a game"), detail: model.tr("在左侧选择游戏，管理存档目录和备份。", "Choose a game to manage its save folders and backups.")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            EmptyMessage(icon: "externaldrive", title: model.tr("Select a game", "Select a game"), detail: model.tr("Choose a game to manage its save folders and backups.", "Choose a game to manage its save folders and backups.")).frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
                 case .history:
@@ -78,9 +78,9 @@ struct SaveManagerWindow: View {
             Divider()
             HStack(spacing: 10) {
                 if model.busy { ProgressView().controlSize(.small); Text(model.progress) }
-                else { Image(systemName: "checkmark.shield"); Text(model.tr("仅操作所选目录；恢复或清空前先备份。", "Actions target the selected folder; back up before restoring or clearing.")) }
+                else { Image(systemName: "checkmark.shield"); Text(model.tr("Actions target the selected folder; back up before restoring or clearing.", "Actions target the selected folder; back up before restoring or clearing.")) }
                 Spacer()
-                if model.steamRunning { Label(model.tr("Steam 运行中：恢复与清空已锁定", "Steam running: restore and clear locked"), systemImage: "lock") }
+                if model.steamRunning { Label(model.tr("Steam running: restore and clear locked", "Steam running: restore and clear locked"), systemImage: "lock") }
             }.font(.caption).foregroundStyle(.secondary).padding(14)
         }
         .frame(minWidth: 900, minHeight: 600)
@@ -102,11 +102,11 @@ struct ConfigurationHistoryPanel: View {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(model.tr("Configuration history", "Configuration history")).font(.title2.bold())
-                    Text(model.tr("这是应用与入库配置的回退记录，不是游戏进度备份。", "These are configuration rollback records, not game-progress backups.")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("These are configuration rollback records, not game-progress backups.", "These are configuration rollback records, not game-progress backups.")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(); Button(model.tr("Open folder", "Open folder")) { model.openFolder(model.paths.backups) }
             }
-            if model.backups.isEmpty { EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("No configuration backups", "No configuration backups"), detail: model.tr("修改配置后会自动记录。", "Configuration changes create backups automatically.")) }
+            if model.backups.isEmpty { EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("No configuration backups", "No configuration backups"), detail: model.tr("Configuration changes create backups automatically.", "Configuration changes create backups automatically.")) }
             else {
                 List(model.backups) { backup in
                     HStack {
@@ -115,7 +115,7 @@ struct ConfigurationHistoryPanel: View {
                     }.padding(.vertical, 5)
                 }.listStyle(.inset)
             }
-        }.confirmationDialog(model.tr("还原所选配置？当前配置会再次备份。", "Restore this configuration? Current configuration will be backed up first."), isPresented: Binding(get: { restore != nil }, set: { if !$0 { restore = nil } })) {
+        }.confirmationDialog(model.tr("Restore this configuration? Current configuration will be backed up first.", "Restore this configuration? Current configuration will be backed up first."), isPresented: Binding(get: { restore != nil }, set: { if !$0 { restore = nil } })) {
             if let record = restore, let ids = try? model.service.restoreGameIDs(record) {
                 ForEach(ids, id: \.self) { id in
                     Button(model.tr("Restore only game", "Restore only game") + " \(id)") {

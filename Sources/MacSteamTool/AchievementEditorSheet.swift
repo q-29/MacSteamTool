@@ -10,7 +10,7 @@ struct AchievementEditorSheet: View {
 
     private var loaded: Bool { model.loadedAchievementApp == game.id }
     private var saveTitle: String {
-        model.achievementBackend == "compatibility" ? model.tr("保存兼容记录", "Save compatibility record") : model.tr("保存到 Steam", "Save to Steam")
+        model.achievementBackend == "compatibility" ? model.tr("Save compatibility record", "Save compatibility record") : model.tr("Save to Steam", "Save to Steam")
     }
     private var matching: [Achievement] {
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -36,7 +36,7 @@ struct AchievementEditorSheet: View {
             Divider()
             if loaded && !model.achievements.isEmpty {
                 HStack {
-                    TextField(model.tr("筛选成就名称或 ID", "Filter achievements by name or ID"), text: $filter).textFieldStyle(.roundedBorder)
+                    TextField(model.tr("Filter achievements by name or ID", "Filter achievements by name or ID"), text: $filter).textFieldStyle(.roundedBorder)
                     Menu(model.tr("Bulk edit", "Bulk edit")) {
                         Button(model.tr("Unlock all", "Unlock all")) { for index in model.achievements.indices { model.achievements[index].achieved = true } }
                         Button(model.tr("Lock all", "Lock all")) { for index in model.achievements.indices { model.achievements[index].achieved = false } }
@@ -52,9 +52,9 @@ struct AchievementEditorSheet: View {
                     if loaded {
                         let rows = matching
                         if model.achievements.isEmpty {
-                            EmptyMessage(icon: "trophy", title: model.tr("No achievements", "No achievements"), detail: model.tr("Steam 未返回这款游戏的成就。", "Steam returned no achievements for this game."))
+                            EmptyMessage(icon: "trophy", title: model.tr("No achievements", "No achievements"), detail: model.tr("Steam returned no achievements for this game.", "Steam returned no achievements for this game."))
                         } else if rows.isEmpty {
-                            EmptyMessage(icon: "magnifyingglass", title: model.tr("No matching achievements", "No matching achievements"), detail: model.tr("试试其他名称或成就 ID。", "Try another name or achievement ID."))
+                            EmptyMessage(icon: "magnifyingglass", title: model.tr("No matching achievements", "No matching achievements"), detail: model.tr("Try another name or achievement ID.", "Try another name or achievement ID."))
                         } else {
                             LazyVStack(spacing: 0) {
                                 ForEach(rows) { row in
@@ -67,14 +67,14 @@ struct AchievementEditorSheet: View {
                         ProgressView(model.progress).frame(maxWidth: .infinity).padding(.vertical, 50)
                     } else {
                         if !model.steamRunning {
-                            EmptyMessage(icon: "person.crop.circle", title: model.tr("请先登录 Steam", "Sign in to Steam"), detail: model.tr("启动原生 Steam 并登录拥有这款游戏的账号，然后读取成就。", "Launch native Steam and sign in with an account that owns this game, then load its achievements."))
+                            EmptyMessage(icon: "person.crop.circle", title: model.tr("Sign in to Steam", "Sign in to Steam"), detail: model.tr("Launch native Steam and sign in with an account that owns this game, then load its achievements.", "Launch native Steam and sign in with an account that owns this game, then load its achievements."))
                             Button(model.tr("Launch Steam", "Launch Steam")) { model.launchSteam() }
                                 .frame(maxWidth: .infinity).disabled(model.testing)
                         } else if !model.achievementStatus.isEmpty {
                             Label(model.achievementStatus, systemImage: "info.circle")
                                 .foregroundStyle(.secondary).textSelection(.enabled)
                         } else {
-                            Text(model.tr("读取后即可编辑这款游戏的成就。", "Load this game's achievements to edit them.")).foregroundStyle(.secondary)
+                            Text(model.tr("Load this game's achievements to edit them.", "Load this game's achievements to edit them.")).foregroundStyle(.secondary)
                         }
                     }
                 }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
@@ -92,7 +92,7 @@ struct AchievementEditorSheet: View {
                 }
                 HStack {
                     if loaded, let progress = model.achievementProgress[game.id] {
-                        Text(model.tr("已解锁 \(progress.unlocked)/\(progress.total)", "\(progress.unlocked)/\(progress.total) unlocked")).font(.caption).monospacedDigit()
+                        Text(model.tr("\(progress.unlocked)/\(progress.total) unlocked", "\(progress.unlocked)/\(progress.total) unlocked")).font(.caption).monospacedDigit()
                     }
                     Spacer()
                     Button(model.tr("Close", "Close"), action: requestClose).keyboardShortcut(.cancelAction).disabled(model.busy)
@@ -104,7 +104,7 @@ struct AchievementEditorSheet: View {
         .frame(width: 720, height: 550)
         .onAppear { if model.steamRunning { model.readAchievements() } }
         .interactiveDismissDisabled(model.busy || changes > 0)
-        .confirmationDialog(model.tr("放弃未保存的成就更改？", "Discard unsaved achievement changes?"), isPresented: $confirmDiscard) {
+        .confirmationDialog(model.tr("Discard unsaved achievement changes?", "Discard unsaved achievement changes?"), isPresented: $confirmDiscard) {
             Button(model.tr("Discard and close", "Discard and close"), role: .destructive) {
                 model.achievements = model.originalAchievements
                 dismiss()
@@ -143,7 +143,7 @@ struct AchievementEditorSheet: View {
                 if game.enabled {
                     Button(model.tr("Initialize compatible achievements", "Initialize compatible achievements")) { model.repairAchievements() }
                         .disabled(model.busy || !model.steamRunning || !model.achievementChanges.isEmpty)
-                    Text(model.tr("若读取时返回 EResult=2，可获取公开成就定义。完成后请重启 Steam，再重新读取。", "If loading returns EResult=2, fetch the public achievement definitions. Restart Steam afterward, then reload."))
+                    Text(model.tr("If loading returns EResult=2, fetch the public achievement definitions. Restart Steam afterward, then reload.", "If loading returns EResult=2, fetch the public achievement definitions. Restart Steam afterward, then reload."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if let installed = game.installed { GameStartupPanel(game: installed) }

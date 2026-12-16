@@ -26,12 +26,12 @@ struct ContainersPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PageHeader(title: model.tr("Containers", "Containers"), subtitle: model.tr("为游戏选择启动环境，管理各容器的组件、注册表和存档。", "Choose a launch environment and manage its components, registry and saves.")) {
+            PageHeader(title: model.tr("Containers", "Containers"), subtitle: model.tr("Choose a launch environment and manage its components, registry and saves.", "Choose a launch environment and manage its components, registry and saves.")) {
                 Button(model.tr("Refresh", "Refresh"), action: reload).disabled(model.busy)
             }
             Panel {
                 if installed.isEmpty {
-                    Text(model.tr("安装一款 Steam 游戏后，即可为它创建容器。", "Install a Steam game to create its containers."))
+                    Text(model.tr("Install a Steam game to create its containers.", "Install a Steam game to create its containers."))
                 } else {
                     Picker(model.tr("Game", "Game"), selection: $gameKey) {
                         ForEach(installed, id: \.folder.path) { item in
@@ -89,12 +89,12 @@ struct ContainersPage: View {
                 let entries = containers.filter { $0.appID == game?.id && $0.library.standardizedFileURL == game?.library.standardizedFileURL }
                 ForEach(entries) { container in containerRow(container) }
                 if entries.isEmpty {
-                    Text(model.tr("首次启动 Windows 游戏时，Steam 会初始化当前环境。也可以点“新建独立容器”提前准备。", "Steam initializes this environment on first Windows launch. Use New container to prepare a separate one now.")).font(.callout).foregroundStyle(.secondary)
+                    Text(model.tr("Steam initializes this environment on first Windows launch. Use New container to prepare a separate one now.", "Steam initializes this environment on first Windows launch. Use New container to prepare a separate one now.")).font(.callout).foregroundStyle(.secondary)
                 }
             }
             if !unlisted.isEmpty {
                 DisclosureGroup(model.tr("Other library containers", "Other library containers")) {
-                    TextField(model.tr("搜索名称或 AppID", "Search name or AppID"), text: $search).textFieldStyle(.roundedBorder)
+                    TextField(model.tr("Search name or AppID", "Search name or AppID"), text: $search).textFieldStyle(.roundedBorder)
                     ForEach(unlisted.filter { search.isEmpty || name($0).localizedCaseInsensitiveContains(search) || String($0.appID).contains(search) }) { containerRow($0) }
                 }
             }
@@ -103,28 +103,28 @@ struct ContainersPage: View {
         .onChange(of: gameKey) { _, _ in selection = nil; notice = ""; loadProfiles() }
         .onChange(of: model.busy) { _, busy in if !busy { reload() } }
         .sheet(isPresented: $creating) { createSheet }
-        .confirmationDialog(model.tr("退出 Steam 并应用更改？", "Quit Steam and apply the change?"), isPresented: Binding(get: { switchAction != nil }, set: { if !$0 { switchAction = nil } }), titleVisibility: .visible, presenting: switchAction) { action in
+        .confirmationDialog(model.tr("Quit Steam and apply the change?", "Quit Steam and apply the change?"), isPresented: Binding(get: { switchAction != nil }, set: { if !$0 { switchAction = nil } }), titleVisibility: .visible, presenting: switchAction) { action in
             Button(model.tr("Quit Steam and continue", "Quit Steam and continue")) { apply(action, quitSteam: true) }
             Button(model.tr("Cancel", "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text(model.tr("请先保存并关闭游戏。更改将在 Steam 退出后应用，然后重新打开 Steam。", "Save and close your game first. MacSteamTool will apply the change after Steam exits, then reopen Steam."))
+            Text(model.tr("Save and close your game first. MacSteamTool will apply the change after Steam exits, then reopen Steam.", "Save and close your game first. MacSteamTool will apply the change after Steam exits, then reopen Steam."))
         }
-        .confirmationDialog(model.tr("将选中的容器移至废纸篓？", "Move the selected container to Trash?"), isPresented: Binding(get: { trashing != nil }, set: { if !$0 { trashing = nil } }), titleVisibility: .visible, presenting: trashing) { item in
+        .confirmationDialog(model.tr("Move the selected container to Trash?", "Move the selected container to Trash?"), isPresented: Binding(get: { trashing != nil }, set: { if !$0 { trashing = nil } }), titleVisibility: .visible, presenting: trashing) { item in
             Button(model.tr("Move to Trash", "Move to Trash"), role: .destructive) {
                 guard let store, let id = item.id else { return }
-                perform(model.tr("移除容器", "Remove container")) { try await store.moveToTrash(id); notice = "" }
+                perform(model.tr("Remove container", "Remove container")) { try await store.moveToTrash(id); notice = "" }
             }
             Button(model.tr("Cancel", "Cancel"), role: .cancel) {}
         } message: { item in
-            Text(model.tr("“\(title(item))”的 Windows 环境和容器内存档将一起移至废纸篓。", "The Windows environment and in-container saves for “\(title(item))” will move to Trash together."))
+            Text(model.tr("The Windows environment and in-container saves for “\(title(item))” will move to Trash together.", "The Windows environment and in-container saves for “\(title(item))” will move to Trash together."))
         }
-        .confirmationDialog(resetting ? model.tr("备份后重置容器？当前容器中的组件、设置和存档会先完整备份，然后创建空白容器；游戏文件保留。", "Reset after backup? Components, settings and saves in this container are backed up in full, then a blank container is created. Game files are retained.") : model.tr("备份后移除容器？可在此页从备份恢复，游戏安装文件和另一兼容层的容器保留。", "Remove after backup? Restore it here from its backup. Game installation files and the other backend's container are retained."), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+        .confirmationDialog(resetting ? model.tr("Reset after backup? Components, settings and saves in this container are backed up in full, then a blank container is created. Game files are retained.", "Reset after backup? Components, settings and saves in this container are backed up in full, then a blank container is created. Game files are retained.") : model.tr("Remove after backup? Restore it here from its backup. Game installation files and the other backend's container are retained.", "Remove after backup? Restore it here from its backup. Game installation files and the other backend's container are retained."), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             if let container = pending {
                 Button(resetting ? model.tr("Back up & reset", "Back up & reset") : model.tr("Back up & remove", "Back up & remove"), role: .destructive) {
                     let reset = resetting; pending = nil
                     perform(model.tr("Update container", "Update container")) {
                         let backend = try GameContainers.backend(for: container, paths: model.paths)
-                        if reset && backend == nil { throw AppFailure(model.tr("请先准备此容器使用的兼容层版本。", "Prepare this container's backend version first.")) }
+                        if reset && backend == nil { throw AppFailure(model.tr("Prepare this container's backend version first.", "Prepare this container's backend version first.")) }
                         _ = try await GameContainers.remove(container, paths: model.paths)
                         if reset, let backend { try await GameContainers.create(container, backend: backend, paths: model.paths) }
                     }
@@ -146,7 +146,7 @@ struct ContainersPage: View {
                 Spacer()
                 if let backend, selected == backend.id { Pill(text: model.tr("Selected for this game", "Selected for this game"), color: Palette.green) }
             }
-            Text(container.exists ? (container.ready ? model.tr("容器已创建", "Container created") : model.tr("容器不完整，可备份后重置", "Incomplete container; back up and reset")) : model.tr("容器已移除，可从下方备份恢复", "Container removed; restore from a backup below")).font(.caption).foregroundStyle(.secondary)
+            Text(container.exists ? (container.ready ? model.tr("Container created", "Container created") : model.tr("Incomplete container; back up and reset", "Incomplete container; back up and reset")) : model.tr("Container removed; restore from a backup below", "Container removed; restore from a backup below")).font(.caption).foregroundStyle(.secondary)
             Text(container.prefix.path).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
             if container.exists {
                 HStack {
@@ -176,7 +176,7 @@ struct ContainersPage: View {
             }
             if !copies.isEmpty {
                 DisclosureGroup(model.tr("Container backups", "Container backups") + " (\(copies.count))") {
-                    Text(model.tr("恢复前会备份当前容器。备份包含容器内存档，不包含游戏安装目录或容器外存档。", "The current container is backed up before restoration. Backups include in-container saves, but exclude installed game files and saves outside the container.")).font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("The current container is backed up before restoration. Backups include in-container saves, but exclude installed game files and saves outside the container.", "The current container is backed up before restoration. Backups include in-container saves, but exclude installed game files and saves outside the container.")).font(.caption).foregroundStyle(.secondary)
                     ForEach(copies) { copy in
                         HStack {
                             Text(copy.created.formatted()).font(.caption)
@@ -232,7 +232,7 @@ struct ContainersPage: View {
                 Picker(model.tr("Runner", "Runner"), selection: $backendID) {
                     ForEach(backends) { Text($0.name).tag($0.id) }
                 }
-                Text(model.tr("新容器从空白 Windows 环境开始。创建后可在列表中切换。", "Start with a fresh Windows environment. Switch to it from the list when ready.")).font(.callout).foregroundStyle(.secondary)
+                Text(model.tr("Start with a fresh Windows environment. Switch to it from the list when ready.", "Start with a fresh Windows environment. Switch to it from the list when ready.")).font(.callout).foregroundStyle(.secondary)
             }
             HStack {
                 Spacer()
@@ -248,17 +248,17 @@ struct ContainersPage: View {
         guard let store, let backend = backends.first(where: { $0.id == backendID }) else { return }
         let name = profileName
         creating = false
-        perform(model.tr("创建独立容器", "Create container")) {
+        perform(model.tr("Create container", "Create container")) {
             selection = try await store.create(name: name, backend: backend)
-            notice = model.tr("已创建“\(name)”，可切换用于下次启动。", "Created “\(name)”. Switch to it for the next launch.")
+            notice = model.tr("Created “\(name)”. Switch to it for the next launch.", "Created “\(name)”. Switch to it for the next launch.")
         }
     }
     private func activate(_ profile: ContainerProfile) {
         guard let id = profile.id, let store else { return }
-        requestSwitch(model.tr("切换游戏容器", "Switch game container")) {
+        requestSwitch(model.tr("Switch game container", "Switch game container")) {
             let fixture = model.testing
             try await store.activate(id, requireIdle: { if !fixture { try GameContainers.requireIdle() } })
-            notice = model.tr("下次启动使用“\(title(profile))”。", "Next launch uses “\(title(profile))”.")
+            notice = model.tr("Next launch uses “\(title(profile))”.", "Next launch uses “\(title(profile))”.")
         }
     }
     private func requestSwitch(_ title: String, work: @escaping @MainActor () async throws -> Void) {
@@ -282,14 +282,14 @@ struct ContainersPage: View {
         model.run(title, cancellable: false) { defer { model.refresh() }; try await work() }
     }
     private func runTool(_ command: String, _ container: GameContainer) {
-        perform(model.tr("打开容器工具", "Open container tool")) {
+        perform(model.tr("Open container tool", "Open container tool")) {
             model.runningTools.append(try await GameContainers.launch(container, command: command, paths: model.paths))
         }
     }
     private func chooseExecutable(_ container: GameContainer) {
         let panel = NSOpenPanel(); panel.canChooseFiles = true; panel.canChooseDirectories = false
         if panel.runModal() == .OK, let file = panel.url {
-            guard ["exe", "msi"].contains(file.pathExtension.lowercased()) else { model.fail(AppFailure(model.tr("请选择 EXE 或 MSI 文件。", "Choose an EXE or MSI file."))); return }
+            guard ["exe", "msi"].contains(file.pathExtension.lowercased()) else { model.fail(AppFailure(model.tr("Choose an EXE or MSI file.", "Choose an EXE or MSI file."))); return }
             runTool(file.path, container)
         }
     }
