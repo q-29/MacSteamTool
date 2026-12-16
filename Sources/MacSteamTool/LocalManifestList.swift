@@ -19,7 +19,7 @@ struct LocalManifestList: View {
                               completed: model.monitorCompleted, hubCompleted: model.hubMonitorCompleted)
         Panel {
             HStack {
-                Text(model.tr("本地清单", "Local manifests")).font(.headline)
+                Text(model.tr("Local manifests", "Local manifests")).font(.headline)
                 if let catalog {
                     Text(model.tr("\(catalog.games.count) 款游戏 · \(catalog.fileCount) 份清单",
                                   "\(catalog.games.count) games · \(catalog.fileCount) manifests"))
@@ -33,7 +33,7 @@ struct LocalManifestList: View {
             }
             if let catalog {
                 if catalog.fileCount == 0 {
-                    EmptyMessage(icon: "tray", title: model.tr("还没有缓存清单", "No cached manifests"),
+                    EmptyMessage(icon: "tray", title: model.tr("No cached manifests", "No cached manifests"),
                                  detail: model.tr("Steam 缓存或手动导入的清单会显示在这里。", "Manifests cached by Steam or imported from a file appear here."))
                 } else {
                     gameRows(catalog)
@@ -57,10 +57,10 @@ struct LocalManifestList: View {
             ManifestGroupRow(title: game.name, appID: game.id, entries: game.entries)
         }
         if showUnidentified {
-            ManifestGroupRow(title: model.tr("未识别游戏", "Unidentified game"), appID: nil, entries: catalog.unidentified)
+            ManifestGroupRow(title: model.tr("Unidentified game", "Unidentified game"), appID: nil, entries: catalog.unidentified)
         }
         if games.isEmpty && !showUnidentified {
-            Text(model.tr("没有匹配的游戏", "No matching games")).foregroundStyle(.secondary).padding(.vertical, 12)
+            Text(model.tr("No matching games", "No matching games")).foregroundStyle(.secondary).padding(.vertical, 12)
         }
     }
 }
@@ -79,7 +79,7 @@ private struct ManifestGroupRow: View {
                     Text(entry.file.lastPathComponent).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                     if entry.shared { Pill(text: model.tr("共享", "Shared")) }
                     Spacer()
-                    Button(model.tr("在 Finder 中显示", "Show in Finder")) { model.reveal(entry.file) }
+                    Button(model.tr("Show in Finder", "Show in Finder")) { model.reveal(entry.file) }
                         .controlSize(.small)
                 }.padding(.vertical, 3)
             }

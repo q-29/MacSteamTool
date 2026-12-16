@@ -5,11 +5,11 @@ import MacSteamToolCore
 struct LibraryFallbackSettings: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        DisclosureGroup(model.tr("备用入库源（高级）", "Alternate library source (advanced)")) {
+        DisclosureGroup(model.tr("Alternate library source (advanced)", "Alternate library source (advanced)")) {
             VStack(alignment: .leading, spacing: 10) {
-                Picker(model.tr("远程仓库", "Remote repository"), selection: Binding(get: { model.preferences.remotePackageMode ?? "repository" }, set: { model.preferences.remotePackageMode = $0 })) {
-                    Text(model.tr("默认仓库", "Default repository")).tag("repository")
-                    Text(model.tr("自定义 ZIP URL", "Custom ZIP URL")).tag("direct")
+                Picker(model.tr("Remote repository", "Remote repository"), selection: Binding(get: { model.preferences.remotePackageMode ?? "repository" }, set: { model.preferences.remotePackageMode = $0 })) {
+                    Text(model.tr("Default repository", "Default repository")).tag("repository")
+                    Text(model.tr("Custom ZIP URL", "Custom ZIP URL")).tag("direct")
                 }
                 if model.preferences.remotePackageMode == "direct" {
                     TextField("HTTPS ZIP URL · {app}", text: Binding(get: { model.preferences.remotePackageURL ?? RemoteLuaPackage.defaultTemplate }, set: { model.preferences.remotePackageURL = $0 })).textFieldStyle(.roundedBorder)
@@ -26,16 +26,16 @@ struct ManifestHubPanel: View {
     @ViewState<String> private var status = ""
     var body: some View {
         Panel {
-            Picker(model.tr("监听与手动获取来源", "Monitor and manual download source"), selection: Binding(get: { model.preferences.manifestSource ?? "code" }, set: { model.preferences.manifestSource = $0; model.savePreferences(stopManifest: false) })) {
+            Picker(model.tr("Monitor and manual download source", "Monitor and manual download source"), selection: Binding(get: { model.preferences.manifestSource ?? "code" }, set: { model.preferences.manifestSource = $0; model.savePreferences(stopManifest: false) })) {
                 Text("Code / CDN").tag("code"); Text("ManifestHub API Key").tag("hub")
             }.pickerStyle(.segmented).disabled(model.busy)
             if model.preferences.manifestSource == "hub" {
                 HStack {
                     SecureField("ManifestHub API Key", text: $key).textFieldStyle(.roundedBorder)
-                    Button(model.tr("保存 Key", "Save key")) {
+                    Button(model.tr("Save key", "Save key")) {
                         do { model.stopManifestMonitor(source: "hub"); try ManifestHubCredential.save(key); key = ""; updateStatus() } catch { model.fail(error) }
                     }.disabled(key.isEmpty)
-                    Button(model.tr("忘记 Key", "Forget key")) {
+                    Button(model.tr("Forget key", "Forget key")) {
                         do { model.stopManifestMonitor(source: "hub"); try ManifestHubCredential.remove(); updateStatus() } catch { model.fail(error) }
                     }
                 }
@@ -46,8 +46,8 @@ struct ManifestHubPanel: View {
     }
     private func updateStatus() {
         do {
-            if let credential = try ManifestHubCredential.load() { status = model.tr("本地有效至：", "Local validity until: ") + credential.expiry.formatted(date: .numeric, time: .shortened) }
-            else { status = model.tr("尚未保存 Key", "No saved key") }
+            if let credential = try ManifestHubCredential.load() { status = model.tr("Local validity until: ", "Local validity until: ") + credential.expiry.formatted(date: .numeric, time: .shortened) }
+            else { status = model.tr("No saved key", "No saved key") }
         } catch { status = error.localizedDescription }
     }
 }
@@ -64,11 +64,11 @@ private struct DiscoveryChartsContent: View {
         Panel {
             HStack {
                 Button { withAnimation { isExpanded.toggle() } } label: {
-                    Label(model.tr("热门榜单 · 小黑盒", "Popular · XiaoHeiHe"), systemImage: isExpanded ? "chevron.down" : "chevron.right").font(.headline)
+                    Label(model.tr("Popular · XiaoHeiHe", "Popular · XiaoHeiHe"), systemImage: isExpanded ? "chevron.down" : "chevron.right").font(.headline)
                 }.buttonStyle(.plain).accessibilityValue(model.tr(isExpanded ? "已展开" : "已折叠", isExpanded ? "Expanded" : "Collapsed"))
                 if flow.loading { ProgressView().controlSize(.small) }
                 Spacer()
-                Button(model.tr("刷新榜单", "Refresh charts")) { flow.load() }.disabled(flow.loading || flow.loadingMore)
+                Button(model.tr("Refresh charts", "Refresh charts")) { flow.load() }.disabled(flow.loading || flow.loadingMore)
             }
             if isExpanded {
                 if flow.loading {
@@ -79,7 +79,7 @@ private struct DiscoveryChartsContent: View {
                 if !flow.error.isEmpty {
                     Text(model.tr("榜单加载失败：", "Could not load charts: ") + flow.error).font(.caption).foregroundStyle(.secondary)
                 }
-                if !flow.popular.isEmpty { DiscoveryChartRow(flow: flow, title: model.tr("热门榜单", "Popular"), games: flow.popular) }
+                if !flow.popular.isEmpty { DiscoveryChartRow(flow: flow, title: model.tr("Popular", "Popular"), games: flow.popular) }
             }
         }
     }

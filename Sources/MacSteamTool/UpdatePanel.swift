@@ -43,14 +43,14 @@ struct UpdatePanel: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         Panel {
-            Text(model.tr("应用更新", "Application updates")).font(.headline)
-            TextField(model.tr("HTTPS 签名更新源（可用 {arch} 代表当前架构）", "HTTPS signed feed ({arch} selects the current architecture)"), text: Binding(get: { model.preferences.updateFeed ?? "" }, set: { model.preferences.updateFeed = $0 })).textFieldStyle(.roundedBorder)
-            Toggle(model.tr("启动时自动检查更新", "Check for updates on launch"), isOn: Binding(get: { model.preferences.automaticallyCheckUpdates == true }, set: { model.preferences.automaticallyCheckUpdates = $0 }))
+            Text(model.tr("Application updates", "Application updates")).font(.headline)
+            TextField(model.tr("HTTPS signed feed ({arch} selects the current architecture)", "HTTPS signed feed ({arch} selects the current architecture)"), text: Binding(get: { model.preferences.updateFeed ?? "" }, set: { model.preferences.updateFeed = $0 })).textFieldStyle(.roundedBorder)
+            Toggle(model.tr("Check for updates on launch", "Check for updates on launch"), isOn: Binding(get: { model.preferences.automaticallyCheckUpdates == true }, set: { model.preferences.automaticallyCheckUpdates = $0 }))
             HStack {
-                Button(model.tr("检查更新", "Check now")) { model.run(model.tr("检查更新", "Check updates")) { await model.checkForUpdates() } }
-                Button(model.tr("导入本地签名更新…", "Import signed update…")) { importLocal() }
-                if model.availableUpdate != nil { Button(model.tr("下载并验证", "Download and verify")) { model.prepareUpdate() } }
-                if model.preparedUpdate != nil { Button(model.tr("安装并重启应用", "Install and restart app")) { model.installUpdate() }.buttonStyle(.borderedProminent) }
+                Button(model.tr("Check now", "Check now")) { model.run(model.tr("检查更新", "Check updates")) { await model.checkForUpdates() } }
+                Button(model.tr("Import signed update…", "Import signed update…")) { importLocal() }
+                if model.availableUpdate != nil { Button(model.tr("Download and verify", "Download and verify")) { model.prepareUpdate() } }
+                if model.preparedUpdate != nil { Button(model.tr("Install and restart app", "Install and restart app")) { model.installUpdate() }.buttonStyle(.borderedProminent) }
             }.disabled(model.busy)
             Text(model.tr("仅接受此移植版公钥签名的更新。安装前检查内容与应用签名，并保留上一版本，可在 Finder 中恢复。", "Accepts updates signed by this port's public key. Verifies contents and code signatures, and retains the previous application for Finder recovery.")).font(.caption).foregroundStyle(.secondary)
             if !model.updateStatus.isEmpty { ReleaseNotes(markdown: model.updateStatus) }

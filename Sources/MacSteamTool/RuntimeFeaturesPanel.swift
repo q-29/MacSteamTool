@@ -10,10 +10,10 @@ struct RuntimeFeaturesPanel: View {
     @ViewState<RuntimeFeatureStatus?> private var runtimeStatus = nil
     var body: some View {
         Panel {
-            Text(model.tr("票据消费与好友广播", "Ticket consumption and friend presence")).font(.headline)
+            Text(model.tr("Ticket consumption and friend presence", "Ticket consumption and friend presence")).font(.headline)
             Text(model.tr("由原生扩展处理 macSteam 与 NotProton 游戏的 Steam 请求。可导入本机保存的票据。", "The native extension handles Steam requests from macSteam and NotProton games. You can import tickets saved on this Mac.")).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button(model.tr("安装 / 更新原生扩展", "Install / update native extension")) { deploy() }.disabled(model.busy || model.steamRunning)
+                Button(model.tr("Install / update native extension", "Install / update native extension")) { deploy() }.disabled(model.busy || model.steamRunning)
                 Text(model.tr("安装前需退出 Steam；会完整备份原应用。", "Quit Steam before installing. The original app is backed up.")).font(.caption).foregroundStyle(.secondary)
             }
             if let s = runtimeStatus {
@@ -39,42 +39,42 @@ struct RuntimeFeaturesPanel: View {
                     Text(count > 0 ? model.tr("当前账号可用非 Steam 快捷方式：\(count) 项", "Non-Steam shortcuts for the current account: \(count)") : model.tr("当前账号没有可用非 Steam 快捷方式，将回退为 Spacewar 身份。", "No usable non-Steam shortcut for this account; compatibility presence will use Spacewar.")).font(.caption).foregroundStyle(.secondary)
                 }
             } else { Text(model.tr("当前 Steam 进程尚未加载此扩展。", "The current Steam process has not loaded this extension.")).font(.caption).foregroundStyle(Palette.amber) }
-            Button(model.tr("刷新运行状态", "Refresh runtime status")) { runtimeStatus = RuntimeFeatureStatus.current(paths: model.paths) }
+            Button(model.tr("Refresh runtime status", "Refresh runtime status")) { runtimeStatus = RuntimeFeatureStatus.current(paths: model.paths) }
             Text(model.tr("Lua addtoken 会随导入、启用和禁用同步；旧 Lua 可在运行环境页同步。仅向 Steam 发送对应已启用 AppID 的访问令牌。", "Lua addtoken follows import, enable and disable. Sync older Lua files on the Runtime page. Access tokens are sent only to Steam for matching enabled AppIDs.")).font(.caption).foregroundStyle(.secondary)
             if let s = runtimeStatus, let loaded = s.accessTokensLoaded { Text(model.tr("访问令牌 \(loaded) 项 · 请求应用 \(s.accessTokenRequests ?? 0) 次", "Access tokens: \(loaded) · Applied requests: \(s.accessTokenRequests ?? 0)")).font(.caption) }
             ManifestProviderPanel()
             Divider().padding(.vertical, 5)
-            Text(model.tr("好友游玩状态", "Friend game status")).font(.subheadline.bold())
-            Picker(model.tr("广播方式", "Presence mode"), selection: $config.presence) {
-                Text(model.tr("自动兼容广播（参照原版）", "Automatic compatibility presence")).tag(FriendPresence.automatic)
-                Text(model.tr("跟随 Steam", "Follow Steam")).tag(FriendPresence.unchanged)
-                Text(model.tr("兼容广播所选游戏", "Compatibility presence for selected games")).tag(FriendPresence.selected)
-                Text(model.tr("隐藏所选游戏", "Hide selected games")).tag(FriendPresence.none)
+            Text(model.tr("Friend game status", "Friend game status")).font(.subheadline.bold())
+            Picker(model.tr("Presence mode", "Presence mode"), selection: $config.presence) {
+                Text(model.tr("Automatic compatibility presence", "Automatic compatibility presence")).tag(FriendPresence.automatic)
+                Text(model.tr("Follow Steam", "Follow Steam")).tag(FriendPresence.unchanged)
+                Text(model.tr("Compatibility presence for selected games", "Compatibility presence for selected games")).tag(FriendPresence.selected)
+                Text(model.tr("Hide selected games", "Hide selected games")).tag(FriendPresence.none)
             }
             if config.presence == .automatic {
                 Text(model.tr("自动跟随 Lua/macSteam 启用列表，处理最近启动的游戏。优先使用当前账号已有的非 Steam 快捷方式，找不到时回退 Spacewar；发送的名称跟随本应用语言与已读取的商店资料。", "Follows enabled Lua/macSteam games and handles the most recently started game. Uses an existing non-Steam shortcut for this account first, then Spacewar if unavailable. Sent titles follow this app's language and loaded store metadata.")).font(.caption).foregroundStyle(.secondary)
             } else if config.presence != .unchanged {
-                TextField(model.tr("需要控制的 AppID，逗号分隔", "Selected AppIDs, separated by commas"), text: $ids).textFieldStyle(.roundedBorder)
+                TextField(model.tr("Selected AppIDs, separated by commas", "Selected AppIDs, separated by commas"), text: $ids).textFieldStyle(.roundedBorder)
             }
             if config.presence == .automatic || config.presence == .selected {
                 Text(model.tr("兼容广播显示游戏名，但不是正式商店 AppID；Spacewar 回退可能记录其游玩时长，通知也可能显示 Spacewar。好友端显示与通知由 Steam 处理。", "Compatibility presence shows the game title using a different identity. The Spacewar fallback may record Spacewar playtime and show Spacewar in notifications. Steam handles friend-side display and notifications.")).font(.caption).foregroundStyle(.secondary)
             }
-            Button(model.tr("保存广播设置", "Save presence settings")) { savePresence() }.disabled(model.busy)
+            Button(model.tr("Save presence settings", "Save presence settings")) { savePresence() }.disabled(model.busy)
             Text(model.tr("自动广播默认开启；已保存的隐藏或跟随 Steam 设置会保留。设置在下一次游戏状态消息生效；正在运行的游戏需退出或重新启动后更新状态。", "Automatic presence is on by default; saved hidden/native settings are preserved. Changes apply on the next game-status message, normally when a game exits or starts.")).font(.caption).foregroundStyle(.secondary)
             Divider().padding(.vertical, 5)
             HStack {
-                Text(model.tr("已缓存票据", "Cached tickets")).font(.subheadline.bold()); Spacer()
-                Button(model.tr("导入原版票据文本…", "Import ticket text…")) { importText() }
-                Button(model.tr("导入双票据文件夹…", "Import ticket folder…")) { importFolder() }
+                Text(model.tr("Cached tickets", "Cached tickets")).font(.subheadline.bold()); Spacer()
+                Button(model.tr("Import ticket text…", "Import ticket text…")) { importText() }
+                Button(model.tr("Import ticket folder…", "Import ticket folder…")) { importFolder() }
             }.disabled(model.busy)
-            if config.tickets.isEmpty { Text(model.tr("暂无票据。可从本机文件导入。", "No tickets. Import a ticket file from this Mac.")).font(.caption).foregroundStyle(.secondary) }
+            if config.tickets.isEmpty { Text(model.tr("No tickets. Import a ticket file from this Mac.", "No tickets. Import a ticket file from this Mac.")).font(.caption).foregroundStyle(.secondary) }
             ForEach(config.tickets.keys.sorted(), id: \.self) { key in
                 HStack {
                     Text("App \(key)").font(.system(.body, design: .monospaced))
-                    Toggle(model.tr("启用消费", "Enable consumption"), isOn: Binding(get: { config.tickets[key]?.enabled ?? false }, set: { enabled in updateTicket(key, enabled: enabled) })).toggleStyle(.checkbox)
+                    Toggle(model.tr("Enable consumption", "Enable consumption"), isOn: Binding(get: { config.tickets[key]?.enabled ?? false }, set: { enabled in updateTicket(key, enabled: enabled) })).toggleStyle(.checkbox)
                     Spacer()
-                    Text(model.tr("绑定票据账号", "Bound to ticket account")).font(.caption).foregroundStyle(.secondary)
-                    Button(model.tr("移除", "Remove")) { updateTicket(key, enabled: nil) }
+                    Text(model.tr("Bound to ticket account", "Bound to ticket account")).font(.caption).foregroundStyle(.secondary)
+                    Button(model.tr("Remove", "Remove")) { updateTicket(key, enabled: nil) }
                 }
             }
             Text(model.tr("票据仅保存在本机私有文件；原生扩展只在票据账号与当前账号相同时使用。票据可能过期，导入不代表受保护游戏已经验证通过。", "Tickets are stored in an owner-only local file and consumed only by the matching Steam account. Tickets can expire; importing them does not verify a protected game's launch.")).font(.caption).foregroundStyle(.secondary)
@@ -119,7 +119,7 @@ struct RuntimeFeaturesPanel: View {
         } catch { model.fail(error) }
     }
     private func deploy() {
-        model.run(model.tr("安装原生扩展", "Install native extension"), cancellable: false) {
+        model.run(model.tr("Install native extension", "Install native extension"), cancellable: false) {
             let library = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/Cloud/cloud_redirect.dylib")
             let backup = try await KernelDeployment.deploy(name: "cloud_redirect.dylib", source: library, paths: model.paths)
             model.needsRestart = true; model.refresh(); status = model.tr("安装完成，备份：", "Installed. Backup: ") + backup.path

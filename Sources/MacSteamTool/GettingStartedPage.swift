@@ -30,15 +30,15 @@ struct GettingStartedPage: View {
             HStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 60, height: 60)
                     .accessibilityHidden(true)
-                Text(model.tr("设置你的游戏库", "Set up your game library"))
+                Text(model.tr("Set up your game library", "Set up your game library"))
                     .font(.system(size: 29, weight: .bold)).accessibilityAddTraits(.isHeader)
             }
             HStack(spacing: 12) {
                 milestone(0, "Steam")
                 connector
-                milestone(1, model.tr("Windows 游戏", "Windows games"))
+                milestone(1, model.tr("Windows games", "Windows games"))
                 connector
-                milestone(2, model.tr("完成", "Finish"))
+                milestone(2, model.tr("Finish", "Finish"))
             }
             VStack(alignment: .leading, spacing: 18) {
                 currentStep
@@ -55,8 +55,8 @@ struct GettingStartedPage: View {
                     }
                     Spacer()
                     Button { revision += 1 } label: { Image(systemName: "arrow.clockwise") }
-                        .buttonStyle(.borderless).accessibilityLabel(model.tr("重新检测 Steam 和兼容层", "Check Steam and game runners again"))
-                        .help(model.tr("重新检测 Steam 和兼容层", "Check Steam and game runners again"))
+                        .buttonStyle(.borderless).accessibilityLabel(model.tr("Check Steam and game runners again", "Check Steam and game runners again"))
+                        .help(model.tr("Check Steam and game runners again", "Check Steam and game runners again"))
                 }.padding(.horizontal, 4)
             }
         }
@@ -117,29 +117,29 @@ struct GettingStartedPage: View {
             heading(model.tr("选择 Windows 游戏的运行方式", "Choose how to run Windows games"))
             if let wine = environment?.detectedWine {
                 backendOption("Wine", detail: model.tr("已检测到本机 Wine，可直接使用。需要 Steam 桥接的游戏可选择下方的 MacSteamTool Wine。", "Local Wine is available. For games that need Steam integration, choose MacSteamTool Wine below."), path: wine,
-                              action: model.tr("使用本机 Wine", "Use local Wine")) { choose(.localWine(wine)) }
-                Button(environment?.wineInstalled == true ? model.tr("使用 MacSteamTool Wine", "Use MacSteamTool Wine") : model.tr("安装带 Steam 桥接的 Wine", "Install Wine with the Steam bridge")) { choose(.wine) }
+                              action: model.tr("Use local Wine", "Use local Wine")) { choose(.localWine(wine)) }
+                Button(environment?.wineInstalled == true ? model.tr("Use MacSteamTool Wine", "Use MacSteamTool Wine") : model.tr("Install Wine with the Steam bridge", "Install Wine with the Steam bridge")) { choose(.wine) }
                     .buttonStyle(.link).disabled(model.busy)
             } else {
                 backendOption("Wine", detail: environment?.wineInstalled == true
                     ? model.tr("已检测到 MacSteamTool Wine，可以直接使用。", "MacSteamTool Wine was found and is ready to use.")
                     : model.tr("免费。首次使用会下载运行器和图形组件。", "Free. Downloads the runner and graphics components on first use."),
-                    action: environment?.wineInstalled == true ? model.tr("使用现有 Wine", "Use existing Wine") : model.tr("安装 Wine", "Install Wine")) { choose(.wine) }
+                    action: environment?.wineInstalled == true ? model.tr("Use existing Wine", "Use existing Wine") : model.tr("Install Wine", "Install Wine")) { choose(.wine) }
             }
             Divider()
             if let app = environment?.detectedCrossOver {
                 backendOption("CrossOver", detail: model.tr("已检测到 CrossOver，可使用已激活的应用。", "CrossOver was found on this Mac. Use your activated copy."), path: app,
-                              action: model.tr("使用现有 CrossOver", "Use existing CrossOver")) { choose(.crossOver(app)) }
+                              action: model.tr("Use existing CrossOver", "Use existing CrossOver")) { choose(.crossOver(app)) }
             } else {
                 backendOption("CrossOver", detail: model.tr("使用你已购买并激活的应用。", "Use your purchased and activated app."),
-                              action: model.tr("选择 CrossOver…", "Choose CrossOver…")) { chooseCrossOver() }
+                              action: model.tr("Choose CrossOver…", "Choose CrossOver…")) { chooseCrossOver() }
             }
             if environment?.detectedCrossOver != nil {
-                Button(model.tr("选择其他 CrossOver 应用…", "Choose a different CrossOver app…")) { chooseCrossOver() }
+                Button(model.tr("Choose a different CrossOver app…", "Choose a different CrossOver app…")) { chooseCrossOver() }
                     .buttonStyle(.link).disabled(model.busy)
             }
             Divider()
-            Button(model.tr("仅管理本机游戏", "Manage local games only")) { model.page = .library }.buttonStyle(.link)
+            Button(model.tr("Manage local games only", "Manage local games only")) { model.page = .library }.buttonStyle(.link)
         case .working:
             heading(flow.pendingBackend == .wine ? model.tr("正在准备 Wine", "Setting up Wine") : model.tr("正在准备游戏环境", "Preparing your game environment"))
             HStack(spacing: 12) {
@@ -149,25 +149,25 @@ struct GettingStartedPage: View {
         case .quitSteam:
             heading(model.tr("先保存游戏并退出 Steam", "Save your game and quit Steam"))
             description(model.tr("退出后会从这里自动继续。", "Setup will resume here when Steam quits."))
-            Button(model.tr("退出 Steam 并继续", "Quit Steam and continue")) { model.quitSteamForPreparation() }.buttonStyle(.borderedProminent)
+            Button(model.tr("Quit Steam and continue", "Quit Steam and continue")) { model.quitSteamForPreparation() }.buttonStyle(.borderedProminent)
         case .rosetta:
             heading(model.tr("允许安装 Rosetta 2", "Allow Rosetta 2 installation"))
             description(model.tr("这台 Mac 需要 Rosetta 2 才能运行 Intel 组件。", "This Mac needs Rosetta 2 to run Intel components."))
-            Link(model.tr("阅读 Apple 软件许可", "Read the Apple software license"), destination: URL(string: "https://www.apple.com/legal/sla/")!)
-            Toggle(model.tr("我已阅读并同意 Rosetta 2 许可", "I have read and accept the Rosetta 2 license"), isOn: $consent)
+            Link(model.tr("Read the Apple software license", "Read the Apple software license"), destination: URL(string: "https://www.apple.com/legal/sla/")!)
+            Toggle(model.tr("I have read and accept the Rosetta 2 license", "I have read and accept the Rosetta 2 license"), isOn: $consent)
             if !flow.detail.isEmpty { description(flow.detail) }
-            Button(model.tr("授权并继续", "Authorize and continue")) { Task { await flow.grantRosettaConsent() } }
+            Button(model.tr("Authorize and continue", "Authorize and continue")) { Task { await flow.grantRosettaConsent() } }
                 .buttonStyle(.borderedProminent).disabled(!consent || model.busy)
         case .failure(let reason):
             heading(model.tr("设置遇到了问题", "Setup needs attention"))
             Text(reason).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
             HStack {
-                Button(model.tr("重试这一步", "Retry this step")) { model.reconcileRuntimePreparation(retry: true) }
+                Button(model.tr("Retry this step", "Retry this step")) { model.reconcileRuntimePreparation(retry: true) }
                     .buttonStyle(.borderedProminent).disabled(model.busy)
                 if flow.pendingBackend != nil, environment?.steam != nil {
-                    Button(model.tr("重新选择", "Change choice")) { revisingChoice = true }
+                    Button(model.tr("Change choice", "Change choice")) { revisingChoice = true }
                 } else {
-                    Button(model.tr("进入游戏库", "Go to library")) { model.page = .library }
+                    Button(model.tr("Go to library", "Go to library")) { model.page = .library }
                 }
             }
             if environment?.steam == nil {
@@ -184,14 +184,14 @@ struct GettingStartedPage: View {
             }
             description(model.testing && model.previewCrossOver != nil ? model.tr("本次预览已确认运行器的位置。正式配置可在普通模式中完成。", "This preview confirmed the runner’s location. Complete configuration in a regular session.") : model.tr("打开游戏库，查看这台 Mac 上的游戏和安装状态。", "Open your library to see the games on this Mac and their install status."))
             HStack(spacing: 14) {
-                Button(model.tr("进入游戏库", "Open game library")) { model.page = .library }.buttonStyle(.borderedProminent)
-                Button(model.tr("更换兼容层", "Change compatibility layer")) { revisingChoice = true }
+                Button(model.tr("Open game library", "Open game library")) { model.page = .library }.buttonStyle(.borderedProminent)
+                Button(model.tr("Change compatibility layer", "Change compatibility layer")) { revisingChoice = true }
             }.controlSize(.large)
         }
     }
 
     private func installSteamButton(retry: Bool) -> some View {
-        Button(retry ? model.tr("重试安装 Steam", "Retry Steam installation") : model.tr("下载并安装 Steam", "Download and install Steam")) {
+        Button(retry ? model.tr("Retry Steam installation", "Retry Steam installation") : model.tr("Download and install Steam", "Download and install Steam")) {
             Task { await model.installSteamFromGuide() }
         }.buttonStyle(.borderedProminent).disabled(model.busy || model.guideSteamInstallation.isRunning)
     }

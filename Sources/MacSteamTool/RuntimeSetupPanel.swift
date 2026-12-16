@@ -35,22 +35,22 @@ struct RuntimeSetupPanel: View {
             Text(instructions).font(.callout).foregroundStyle(.secondary)
             switch flow.state {
             case .waitingForSteam:
-                Button(model.tr("退出 Steam 并继续", "Quit Steam and continue")) { model.quitSteamForPreparation() }
+                Button(model.tr("Quit Steam and continue", "Quit Steam and continue")) { model.quitSteamForPreparation() }
             case .needsRosetta:
-                Link(model.tr("阅读 Apple 软件许可", "Read the Apple software license"), destination: URL(string: "https://www.apple.com/legal/sla/")!)
-                Toggle(model.tr("我已阅读并同意 Apple 的 Rosetta 2 许可", "I have read and accept Apple's Rosetta 2 license"), isOn: $consent)
-                Button(model.tr("授权并继续", "Authorize and continue")) { Task { await flow.grantRosettaConsent() } }
+                Link(model.tr("Read the Apple software license", "Read the Apple software license"), destination: URL(string: "https://www.apple.com/legal/sla/")!)
+                Toggle(model.tr("I have read and accept Apple's Rosetta 2 license", "I have read and accept Apple's Rosetta 2 license"), isOn: $consent)
+                Button(model.tr("Authorize and continue", "Authorize and continue")) { Task { await flow.grantRosettaConsent() } }
                     .disabled(!consent || model.busy)
             case .failed(let error):
                 Text(error).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 HStack {
-                    Button(model.tr("重试", "Retry")) { model.reconcileRuntimePreparation(retry: true) }
+                    Button(model.tr("Retry", "Retry")) { model.reconcileRuntimePreparation(retry: true) }
                     if model.runtime.steamInstalled && !model.testing {
-                        Button(model.tr("打开 Steam", "Open Steam")) { model.launchSteam() }
+                        Button(model.tr("Open Steam", "Open Steam")) { model.launchSteam() }
                     }
                 }.disabled(model.busy)
             case .ready where flow.ready && !model.testing:
-                Button(model.tr("打开 Steam", "Open Steam")) { model.launchSteam() }.disabled(model.busy)
+                Button(model.tr("Open Steam", "Open Steam")) { model.launchSteam() }.disabled(model.busy)
             default: EmptyView()
             }
             if (flow.working || flow.state == .needsRosetta) && !flow.detail.isEmpty {

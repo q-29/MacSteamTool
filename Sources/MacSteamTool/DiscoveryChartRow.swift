@@ -36,7 +36,7 @@ struct DiscoveryChartRow: View {
                         else if !flow.moreError.isEmpty {
                             VStack(spacing: 6) {
                                 Text(model.tr("加载失败", "Could not load more")).font(.caption).foregroundStyle(.secondary)
-                                Button(model.tr("重试", "Retry")) { flow.loadMore(retry: true) }
+                                Button(model.tr("Retry", "Retry")) { flow.loadMore(retry: true) }
                             }.frame(width: 110, height: 66).help(flow.moreError)
                         } else if !flow.hasMore {
                             Text(model.tr("已全部加载", "All loaded")).font(.caption).foregroundStyle(.secondary).frame(width: 100, height: 66)
@@ -49,7 +49,7 @@ struct DiscoveryChartRow: View {
                             ForEach(games) { game in
                                 Button(game.name) { search(game) }.disabled(model.busy)
                             }
-                            if !flow.moreError.isEmpty { Button(model.tr("重试", "Retry")) { flow.loadMore(retry: true) } }
+                            if !flow.moreError.isEmpty { Button(model.tr("Retry", "Retry")) { flow.loadMore(retry: true) } }
                         }
                         .accessibilityElement(children: .contain).accessibilityLabel(title)
                         .accessibilityScrollAction { edge in

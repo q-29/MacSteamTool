@@ -8,16 +8,16 @@ struct GameStartupPanel: View {
     var body: some View {
         Panel {
             HStack {
-                Text(model.tr("游戏启动检查", "Game startup check")).font(.headline)
+                Text(model.tr("Game startup check", "Game startup check")).font(.headline)
                 Spacer()
-                Button(model.tr("检查最近启动", "Check latest startup")) { report = GameStartupDiagnostics.inspect(game) }
+                Button(model.tr("Check latest startup", "Check latest startup")) { report = GameStartupDiagnostics.inspect(game) }
             }
             if let report {
                 Text(summary(report.status)).font(.caption).foregroundStyle(report.status == .failed ? Palette.amber : .secondary)
                 if let date = report.modifiedAt { Text(model.tr("日志更新时间：", "Log last modified: ") + date.formatted()).font(.caption).foregroundStyle(.secondary) }
                 Text(model.tr("结果来自该游戏最近一次日志，不代表它当前正在运行。初始化成功也不保证所有成就或通知都正常。", "This describes the game's latest log, not a current running session. Successful initialization alone does not verify achievements or notifications.")).font(.caption).foregroundStyle(.secondary)
                 if !report.observations.isEmpty { Text(report.observations.joined(separator: "\n")).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
-                if let log = report.log { Button(model.tr("在 Finder 显示日志", "Reveal log in Finder")) { model.reveal(log) } }
+                if let log = report.log { Button(model.tr("Reveal log in Finder", "Reveal log in Finder")) { model.reveal(log) } }
             } else {
                 Text(model.tr("读取此游戏的启动日志，区分 Steam 连接失败和成就记录问题；不修改游戏、成就或存档。", "Read this game's startup log to distinguish Steam initialization failures from achievement issues. No game, achievement or save changes.")).font(.caption).foregroundStyle(.secondary)
             }

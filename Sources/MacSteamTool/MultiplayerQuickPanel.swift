@@ -16,7 +16,7 @@ struct MultiplayerServiceToggle: View {
     @ObservedObject var client: MultiplayerController
 
     var body: some View {
-        Toggle(model.tr("联机服务", "Multiplayer service"), isOn: Binding(
+        Toggle(model.tr("Multiplayer service", "Multiplayer service"), isOn: Binding(
             get: { client.starting || client.running },
             set: { enabled in
                 if enabled { client.start(steamRunning: model.steamRunning) } else { client.stop() }
@@ -47,7 +47,7 @@ struct MultiplayerSteamPrompt: View {
                     }
                 }
                 Spacer()
-                Button(model.tr("打开 Steam", "Open Steam")) { client.requestSteamLaunch() }
+                Button(model.tr("Open Steam", "Open Steam")) { client.requestSteamLaunch() }
             }.font(.callout)
         }
     }
@@ -62,7 +62,7 @@ struct MultiplayerFailureNotice: View {
             HStack {
                 Text(failure).foregroundStyle(.red).textSelection(.enabled)
                 Spacer()
-                Button(model.tr("关闭提示", "Dismiss")) { client.failure = nil }
+                Button(model.tr("Dismiss", "Dismiss")) { client.failure = nil }
             }.font(.caption)
         }
     }
@@ -75,11 +75,11 @@ struct MultiplayerQuickPanel: View {
     var body: some View {
         Panel(padding: 14) {
             HStack(spacing: 12) {
-                Label(model.tr("联机", "Multiplayer"), systemImage: "network").font(.headline)
+                Label(model.tr("Multiplayer", "Multiplayer"), systemImage: "network").font(.headline)
                 Text(client.statusText(model)).font(.callout).foregroundStyle(.secondary)
                 Spacer()
                 if client.running {
-                    Button(model.tr("管理房间", "Manage rooms")) { model.page = .multiplayer }
+                    Button(model.tr("Manage rooms", "Manage rooms")) { model.page = .multiplayer }
                 }
                 MultiplayerServiceToggle(client: client)
             }
@@ -101,19 +101,19 @@ struct MultiplayerQuickPanel: View {
                 if let mode = state.connectionMode { Text(mode == 1 ? "TUN" : "TCP") }
                 Spacer()
                 if let members = state.members {
-                    Label(model.tr("房间人数 \(members.count) 人", "Members: \(members.count)"), systemImage: "person.2")
+                    Label(model.tr("Members: \(members.count)", "Members: \(members.count)"), systemImage: "person.2")
                         .font(.callout.weight(.medium)).monospacedDigit()
                 }
             }.font(.caption)
             if let id = state.lobbyId, !id.isEmpty {
-                CopyValue(title: model.tr("房间 ID", "Room ID"), value: id,
-                          buttonTitle: model.tr("复制房间 ID", "Copy room ID"))
+                CopyValue(title: model.tr("Room ID", "Room ID"), value: id,
+                          buttonTitle: model.tr("Copy room ID", "Copy room ID"))
             } else if let host = state.hostSteamId, !host.isEmpty {
-                CopyValue(title: model.tr("直连房主 Steam ID", "Direct host Steam ID"), value: host,
-                          buttonTitle: model.tr("复制 Steam ID", "Copy Steam ID"))
+                CopyValue(title: model.tr("Direct host Steam ID", "Direct host Steam ID"), value: host,
+                          buttonTitle: model.tr("Copy Steam ID", "Copy Steam ID"))
             }
             if let address = state.gameAddress {
-                let title = state.connectionMode == 1 ? model.tr("房主虚拟 IP", "Host virtual IP") : model.tr("本机游戏地址", "Local game address")
+                let title = state.connectionMode == 1 ? model.tr("Host virtual IP", "Host virtual IP") : model.tr("Local game address", "Local game address")
                 CopyValue(title: title, value: address)
             }
         }

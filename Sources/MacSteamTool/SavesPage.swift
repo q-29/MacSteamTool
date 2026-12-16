@@ -11,12 +11,12 @@ struct SavesPage: View {
     private var pages: Int { max(1, (games.count + pageSize - 1) / pageSize) }
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageHeader(title: model.tr("存档管理", "Save manager"), subtitle: model.tr("按游戏查看、备份和恢复本地存档。", "Browse, back up and restore local saves by game.")) {
+            PageHeader(title: model.tr("Save manager", "Save manager"), subtitle: model.tr("按游戏查看、备份和恢复本地存档。", "Browse, back up and restore local saves by game.")) {
                 SaveManagerShortcut().buttonStyle(.borderedProminent)
             }
             HStack(spacing: 16) {
                 Panel(padding: 16) {
-                    Label(model.tr("存档目录", "Save folders"), systemImage: "folder")
+                    Label(model.tr("Save folders", "Save folders"), systemImage: "folder")
                     Text(model.tr("\(model.managedSaveGames.filter { !$0.locations.isEmpty }.count) 款游戏 · \(model.saves.count) 个候选目录", "\(model.managedSaveGames.filter { !$0.locations.isEmpty }.count) games · \(model.saves.count) candidate folders")).font(.caption).foregroundStyle(.secondary)
                 }
                 Panel(padding: 16) {
@@ -26,13 +26,13 @@ struct SavesPage: View {
             }
             Panel(padding: 16) {
                 HStack {
-                    Label(model.tr("游戏列表", "Games"), systemImage: "gamecontroller").font(.headline)
+                    Label(model.tr("Games", "Games"), systemImage: "gamecontroller").font(.headline)
                     Spacer()
-                    Toggle(model.tr("仅有存档 / 备份", "With saves / backups"), isOn: $onlyWithSaves).toggleStyle(.checkbox)
+                    Toggle(model.tr("With saves / backups", "With saves / backups"), isOn: $onlyWithSaves).toggleStyle(.checkbox)
                     TextField(model.tr("搜索名称或 AppID", "Name or AppID"), text: $query).textFieldStyle(.roundedBorder).frame(width: 210)
                 }
                 if games.isEmpty {
-                    EmptyMessage(icon: "folder.badge.questionmark", title: model.tr("没有匹配的游戏", "No matching games"), detail: model.tr("试试其他关键词或取消筛选。没有自动检测到存档的游戏，也可以在管理窗口添加目录。", "Try another search or clear the filter. Add folders in the manager for games without detected saves."))
+                    EmptyMessage(icon: "folder.badge.questionmark", title: model.tr("No matching games", "No matching games"), detail: model.tr("试试其他关键词或取消筛选。没有自动检测到存档的游戏，也可以在管理窗口添加目录。", "Try another search or clear the filter. Add folders in the manager for games without detected saves."))
                 } else {
                     ForEach(Array(games.dropFirst(min(page, pages - 1) * pageSize).prefix(pageSize))) { game in
                         HStack(spacing: 14) {

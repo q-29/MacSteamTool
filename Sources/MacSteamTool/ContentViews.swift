@@ -9,7 +9,7 @@ struct ImportPreview: View {
         VStack(alignment: .leading, spacing: 20) {
             SheetHeader(canClose: !model.busy, onClose: model.closeImportWorkflow) {
                 Image(systemName: "tray.and.arrow.down.fill").font(.title2).foregroundStyle(Palette.accent)
-                VStack(alignment: .leading, spacing: 4) { Text(model.tr("导入预览", "Import preview")).font(.title2.bold()); Text("\(session.plan.documents.count) " + model.tr("个游戏", "games") + " · \(session.plan.files.count) " + model.tr("个文件", "files")).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 4) { Text(model.tr("Import preview", "Import preview")).font(.title2.bold()); Text("\(session.plan.documents.count) " + model.tr("games", "games") + " · \(session.plan.files.count) " + model.tr("files", "files")).foregroundStyle(.secondary) }
                 Spacer()
             }
             ScrollView {
@@ -25,11 +25,11 @@ struct ImportPreview: View {
                         }
                     }
                     if !session.plan.replacing.isEmpty {
-                        Label(model.tr("以下文件将备份后替换", "These files will be backed up and replaced"), systemImage: "clock.arrow.circlepath").font(.headline)
+                        Label(model.tr("These files will be backed up and replaced", "These files will be backed up and replaced"), systemImage: "clock.arrow.circlepath").font(.headline)
                         Text(session.plan.replacing.joined(separator: "\n")).font(.system(size: 11, design: .monospaced))
                     }
                     if !session.plan.warnings.isEmpty || !session.content.isEmpty {
-                        Label(model.tr("兼容性与内容提示", "Compatibility and content notes"), systemImage: "exclamationmark.triangle").foregroundStyle(Palette.amber).font(.headline)
+                        Label(model.tr("Compatibility and content notes", "Compatibility and content notes"), systemImage: "exclamationmark.triangle").foregroundStyle(Palette.amber).font(.headline)
                         ImportContentList(items: session.content)
                         ForEach(Array(session.plan.warnings.enumerated()), id: \.offset) { _, warning in Text("• " + warning).font(.system(size: 12)).foregroundStyle(.secondary).textSelection(.enabled) }
                     }
@@ -40,12 +40,12 @@ struct ImportPreview: View {
             }
             Divider()
             HStack {
-                Button(model.tr("取消", "Cancel")) { model.cancelImport() }.disabled(model.busy).keyboardShortcut(.cancelAction)
+                Button(model.tr("Cancel", "Cancel")) { model.cancelImport() }.disabled(model.busy).keyboardShortcut(.cancelAction)
                 Spacer()
                 if session.automatic && !session.unavailableDLC.isEmpty {
-                    Button(model.tr("跳过不可用的可选 DLC 并重查", "Exclude unverified optional DLC and recheck")) { model.excludeUnverifiedDLC() }.disabled(model.busy)
+                    Button(model.tr("Exclude unverified optional DLC and recheck", "Exclude unverified optional DLC and recheck")) { model.excludeUnverifiedDLC() }.disabled(model.busy)
                 }
-                Button(model.tr("导入并启用", "Import and enable")) { model.commitImport() }.buttonStyle(.borderedProminent).disabled(model.busy || (session.automatic && !session.complete)).keyboardShortcut(.defaultAction)
+                Button(model.tr("Import and enable", "Import and enable")) { model.commitImport() }.buttonStyle(.borderedProminent).disabled(model.busy || (session.automatic && !session.complete)).keyboardShortcut(.defaultAction)
             }
         }.padding(28).frame(width: 820, height: 720)
     }
@@ -67,7 +67,7 @@ struct GameDetailView: View {
                 VStack(alignment: .leading, spacing: 8) { Text(game.name).font(.system(size: 22, weight: .bold)); Text("AppID \(String(game.id)) · \(game.source)").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
             }.padding(24)
-            Picker("", selection: $tab) { Text(model.tr("概览", "Overview")).tag("overview"); Text("DLC / Depots").tag("dlc"); Text("Lua").tag("lua") }.pickerStyle(.segmented).padding(.horizontal, 24)
+            Picker("", selection: $tab) { Text(model.tr("Overview", "Overview")).tag("overview"); Text("DLC / Depots").tag("dlc"); Text("Lua").tag("lua") }.pickerStyle(.segmented).padding(.horizontal, 24)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if tab == "overview" { overview }
@@ -77,10 +77,10 @@ struct GameDetailView: View {
             }
             Divider()
             HStack {
-                if game.source != "Steam" { Button(model.tr("移除游戏…", "Remove game…"), role: .destructive) { model.requestGameRemoval([game]); dismiss() } }
-                Spacer(); Button(model.tr("导出", "Export")) { model.export([game]) }
-                if game.source != "Steam" { Button(game.enabled ? model.tr("禁用", "Disable") : model.tr("启用", "Enable")) { model.toggle(game); dismiss() }.disabled(model.busy) }
-                Button(model.tr("启动游戏", "Launch game")) { model.launchGame(game) }.buttonStyle(.borderedProminent)
+                if game.source != "Steam" { Button(model.tr("Remove game…", "Remove game…"), role: .destructive) { model.requestGameRemoval([game]); dismiss() } }
+                Spacer(); Button(model.tr("Export", "Export")) { model.export([game]) }
+                if game.source != "Steam" { Button(game.enabled ? model.tr("Disable", "Disable") : model.tr("Enable", "Enable")) { model.toggle(game); dismiss() }.disabled(model.busy) }
+                Button(model.tr("Launch game", "Launch game")) { model.launchGame(game) }.buttonStyle(.borderedProminent)
             }.padding(20)
         }.frame(width: 780, height: 650)
             .presentSteamWebLinks()
@@ -94,26 +94,26 @@ struct GameDetailView: View {
         VStack(alignment: .leading, spacing: 18) {
             if let installed = game.installed { GameStartupPanel(game: installed) }
             Panel {
-                InfoLine(title: model.tr("入库状态", "Library state"), value: game.enabled ? model.tr("macSteam 已启用", "Enabled in macSteam") : model.tr("未启用", "Not enabled"))
-                InfoLine(title: model.tr("安装状态", "Installation"), value: game.installed == nil ? model.tr("未检测到本地安装", "No local installation found") : model.tr("已安装", "Installed"))
+                InfoLine(title: model.tr("Library state", "Library state"), value: game.enabled ? model.tr("Enabled in macSteam", "Enabled in macSteam") : model.tr("Not enabled", "Not enabled"))
+                InfoLine(title: model.tr("Installation", "Installation"), value: game.installed == nil ? model.tr("No local installation found", "No local installation found") : model.tr("Installed", "Installed"))
                 InfoLine(title: "BuildID", value: game.installed?.buildID ?? "—")
-                InfoLine(title: "Lua", value: game.luaURL?.path ?? model.tr("来自 macSteam 配置", "From macSteam configuration"))
-                if let installed = game.installed { InfoLine(title: model.tr("游戏目录", "Game folder"), value: installed.folder.path) }
+                InfoLine(title: "Lua", value: game.luaURL?.path ?? model.tr("From macSteam configuration", "From macSteam configuration"))
+                if let installed = game.installed { InfoLine(title: model.tr("Game folder", "Game folder"), value: installed.folder.path) }
             }
             HStack {
-                Button(model.tr("Steam 详情", "Steam details")) { model.openSteamClientURL("steam://nav/games/details/\(game.id)") }
-                GameStoreLink(title: model.tr("商店页面", "Store page"), appID: game.id)
-                Button(model.tr("管理成就", "Manage achievements")) { model.openAchievementEditor(for: game); dismiss() }.disabled(model.busy)
+                Button(model.tr("Steam details", "Steam details")) { model.openSteamClientURL("steam://nav/games/details/\(game.id)") }
+                GameStoreLink(title: model.tr("Store page", "Store page"), appID: game.id)
+                Button(model.tr("Manage achievements", "Manage achievements")) { model.openAchievementEditor(for: game); dismiss() }.disabled(model.busy)
                 SaveManagerShortcut(appID: game.id)
-                if let folder = game.installed?.folder { Button(model.tr("游戏文件", "Game files")) { model.openFolder(folder) } }
-                Button(model.tr("管理容器", "Manage containers")) { model.containerAppID = game.id; model.page = .containers; dismiss() }
+                if let folder = game.installed?.folder { Button(model.tr("Game files", "Game files")) { model.openFolder(folder) } }
+                Button(model.tr("Manage containers", "Manage containers")) { model.containerAppID = game.id; model.page = .containers; dismiss() }
             }
             if game.enabled {
                 Panel {
                     HStack {
-                        Text(model.tr("创意工坊下载", "Workshop downloads")).font(.subheadline.bold())
+                        Text(model.tr("Workshop downloads", "Workshop downloads")).font(.subheadline.bold())
                         Spacer()
-                        Button(model.tr("补齐工坊密钥", "Repair Workshop key")) {
+                        Button(model.tr("Repair Workshop key", "Repair Workshop key")) {
                             model.run(model.tr("补齐工坊仓库密钥", "Repair Workshop depot key")) {
                                 do {
                                 let record = try WorkshopKeys.repair(appID: game.id, paths: model.paths)
@@ -135,11 +135,11 @@ struct GameDetailView: View {
     private var depotView: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text(model.tr("DLC 与仓库数据", "DLC and depot data")).font(.headline); Spacer()
-                Button(model.tr("查询最新数据", "Query latest")) {
+                Text(model.tr("DLC and depot data", "DLC and depot data")).font(.headline); Spacer()
+                Button(model.tr("Query latest", "Query latest")) {
                     model.run(model.tr("查询 DLC 与 Depot", "Query DLC and depots")) { info = try await model.api.appInfo(game.id) }
                 }.disabled(model.busy)
-                Button(model.tr("补全 DLC…", "Complete DLC…")) { dismiss(); model.generate(game.id, dlc: true, existing: game) }.disabled(model.busy)
+                Button(model.tr("Complete DLC…", "Complete DLC…")) { dismiss(); model.generate(game.id, dlc: true, existing: game) }.disabled(model.busy)
             }
             if let info {
                 ForEach(info.depots) { depot in
@@ -156,17 +156,17 @@ struct GameDetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             TextEditor(text: $lua).font(.system(size: 11, design: .monospaced)).frame(minHeight: 270).border(.secondary.opacity(0.15))
             HStack {
-                Menu(model.tr("版本信息写入 Lua", "Write version pins to Lua")) {
-                    Button(model.tr("使用当前安装版本", "Use installed versions")) {
+                Menu(model.tr("Write version pins to Lua", "Write version pins to Lua")) {
+                    Button(model.tr("Use installed versions", "Use installed versions")) {
                         do { guard let depots = game.installed?.depots, !depots.isEmpty else { throw AppFailure("未找到已安装的 depot 清单 / No installed depot manifests found") }; lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(depots).raw } catch { model.fail(error) }
                     }
-                    Button(model.tr("使用最新公开版本", "Use latest public versions")) {
+                    Button(model.tr("Use latest public versions", "Use latest public versions")) {
                         model.run(model.tr("查询版本", "Query versions")) { let info = try await model.api.appInfo(game.id); lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(Dictionary(uniqueKeysWithValues: info.depots.filter { !$0.manifest.isEmpty }.map { ($0.id, $0.manifest) })).raw }
                     }
-                    Button(model.tr("移除版本锁定语句", "Remove version pins")) { do { lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(nil).raw } catch { model.fail(error) } }
+                    Button(model.tr("Remove version pins", "Remove version pins")) { do { lua = try LuaDocument.parse(lua, suggestedID: game.id).pinning(nil).raw } catch { model.fail(error) } }
                 }
                 Spacer()
-                Button(model.tr("保存并同步", "Save and sync")) {
+                Button(model.tr("Save and sync", "Save and sync")) {
                     model.run(model.tr("保存 Lua", "Save Lua")) { try model.service.saveLua(lua, game: game); original = lua; model.needsRestart = true; model.refresh() }
                 }.buttonStyle(.borderedProminent).disabled(lua == original || model.busy)
             }
@@ -182,13 +182,13 @@ struct ManifestPage: View {
     @ViewState<Bool> private var showsTools = false
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PageHeader(title: model.tr("清单管理", "Manifest manager"), subtitle: model.tr("按游戏查看本地清单，展开游戏可找到对应文件。", "Browse local manifests by game. Expand a game to see its files.")) {
-                Button(model.tr("打开缓存目录", "Open cache folder")) { model.openFolder(model.paths.depotCache) }
-                Button(model.tr("导入文件", "Import files")) { model.chooseImport() }.buttonStyle(.borderedProminent).disabled(model.busy)
+            PageHeader(title: model.tr("Manifest manager", "Manifest manager"), subtitle: model.tr("按游戏查看本地清单，展开游戏可找到对应文件。", "Browse local manifests by game. Expand a game to see its files.")) {
+                Button(model.tr("Open cache folder", "Open cache folder")) { model.openFolder(model.paths.depotCache) }
+                Button(model.tr("Import files", "Import files")) { model.chooseImport() }.buttonStyle(.borderedProminent).disabled(model.busy)
             }
             DisclosureGroup(isExpanded: $showsTools) { downloadTools.padding(.top, 10) } label: {
                 HStack {
-                    Label(model.tr("获取清单与监听下载", "Fetch manifests and monitor downloads"), systemImage: "arrow.down.circle")
+                    Label(model.tr("Fetch manifests and monitor downloads", "Fetch manifests and monitor downloads"), systemImage: "arrow.down.circle")
                     if model.monitorRunning || model.hubMonitorRunning {
                         Pill(text: model.tr("监听中", "Monitoring"), color: Palette.green)
                     }
@@ -207,8 +207,8 @@ struct ManifestPage: View {
                     HStack {
                         Label(source == "hub" ? "ManifestHub" : "Code / CDN", systemImage: "waveform.path").font(.headline)
                         Spacer()
-                        if running { Button(model.tr("停止监听", "Stop monitoring")) { model.stopManifestMonitor(source: source) } }
-                        else { Button(model.tr("开始监听", "Start monitoring")) { model.startManifestMonitor(source: source) }.buttonStyle(.borderedProminent) }
+                        if running { Button(model.tr("Stop monitoring", "Stop monitoring")) { model.stopManifestMonitor(source: source) } }
+                        else { Button(model.tr("Start monitoring", "Start monitoring")) { model.startManifestMonitor(source: source) }.buttonStyle(.borderedProminent) }
                     }
                     Text(source == "hub" ? model.hubMonitorStatus : model.monitorStatus).font(.caption)
                     Text(model.tr("成功", "Completed") + " \(source == "hub" ? model.hubMonitorCompleted : model.monitorCompleted) · " + model.tr("失败", "Failed") + " \(source == "hub" ? model.hubMonitorFailed : model.monitorFailed)").font(.caption)
@@ -216,11 +216,11 @@ struct ManifestPage: View {
                 }
             }
             Panel {
-                Text(model.tr("获取缺失的 Manifest", "Fetch a missing manifest")).font(.headline)
+                Text(model.tr("Fetch a missing manifest", "Fetch a missing manifest")).font(.headline)
                 HStack {
                     TextField("DepotID", text: $depot).textFieldStyle(.roundedBorder)
                     TextField("ManifestID", text: $manifest).textFieldStyle(.roundedBorder)
-                    Button(model.tr("获取", "Fetch")) { if let id = TextUtil.validID(depot) { model.repairManifest(depot: id, manifest: manifest) } }.buttonStyle(.borderedProminent).disabled(model.busy || TextUtil.validID(depot) == nil || UInt64(manifest) == nil)
+                    Button(model.tr("Fetch", "Fetch")) { if let id = TextUtil.validID(depot) { model.repairManifest(depot: id, manifest: manifest) } }.buttonStyle(.borderedProminent).disabled(model.busy || TextUtil.validID(depot) == nil || UInt64(manifest) == nil)
                 }
                 Text(model.tr("下载源可在设置中修改；只在格式与 CRC 校验通过后写入。", "Configure the source in Settings. Files are written only after format and CRC validation.")).font(.caption).foregroundStyle(.secondary)
             }

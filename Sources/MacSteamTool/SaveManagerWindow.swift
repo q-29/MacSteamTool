@@ -22,8 +22,8 @@ struct SaveManagerShortcut: View {
     }
     private var title: String {
         switch section {
-        case .games: model.tr("管理存档", "Manage saves")
-        case .history: model.tr("配置历史", "Configuration history")
+        case .games: model.tr("Manage saves", "Manage saves")
+        case .history: model.tr("Configuration history", "Configuration history")
         }
     }
 }
@@ -35,13 +35,13 @@ struct SaveManagerWindow: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Label(model.tr("存档管理", "Save manager"), systemImage: "externaldrive").font(.headline)
+                Label(model.tr("Save manager", "Save manager"), systemImage: "externaldrive").font(.headline)
                 Spacer()
                 Picker("", selection: $model.saveManagerSection) {
-                    Text(model.tr("游戏存档", "Game saves")).tag(SaveManagerSection.games)
-                    Text(model.tr("配置历史", "Config history")).tag(SaveManagerSection.history)
+                    Text(model.tr("Game saves", "Game saves")).tag(SaveManagerSection.games)
+                    Text(model.tr("Config history", "Config history")).tag(SaveManagerSection.history)
                 }.pickerStyle(.segmented).frame(width: 360).accessibilityIdentifier("save-manager-sections")
-                Button { model.refresh() } label: { Image(systemName: "arrow.clockwise") }.help(model.tr("刷新存档", "Refresh saves")).disabled(model.busy)
+                Button { model.refresh() } label: { Image(systemName: "arrow.clockwise") }.help(model.tr("Refresh saves", "Refresh saves")).disabled(model.busy)
             }.padding(.leading, windowControlsInset).padding(.trailing, 18).frame(minHeight: 48)
                 .background(WindowHeaderBackground())
             Divider()
@@ -68,7 +68,7 @@ struct SaveManagerWindow: View {
                         if let game = model.managedSaveGames.first(where: { $0.id == model.saveManagerGameID }) {
                             GameSaveDetail(game: game).id(game.id).frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
                         } else {
-                            EmptyMessage(icon: "externaldrive", title: model.tr("选择一款游戏", "Select a game"), detail: model.tr("在左侧选择游戏，管理存档目录和备份。", "Choose a game to manage its save folders and backups.")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            EmptyMessage(icon: "externaldrive", title: model.tr("Select a game", "Select a game"), detail: model.tr("在左侧选择游戏，管理存档目录和备份。", "Choose a game to manage its save folders and backups.")).frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
                 case .history:
@@ -101,29 +101,29 @@ struct ConfigurationHistoryPanel: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(model.tr("配置历史", "Configuration history")).font(.title2.bold())
+                    Text(model.tr("Configuration history", "Configuration history")).font(.title2.bold())
                     Text(model.tr("这是应用与入库配置的回退记录，不是游戏进度备份。", "These are configuration rollback records, not game-progress backups.")).font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer(); Button(model.tr("打开目录", "Open folder")) { model.openFolder(model.paths.backups) }
+                Spacer(); Button(model.tr("Open folder", "Open folder")) { model.openFolder(model.paths.backups) }
             }
-            if model.backups.isEmpty { EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("暂无配置备份", "No configuration backups"), detail: model.tr("修改配置后会自动记录。", "Configuration changes create backups automatically.")) }
+            if model.backups.isEmpty { EmptyMessage(icon: "clock.arrow.circlepath", title: model.tr("No configuration backups", "No configuration backups"), detail: model.tr("修改配置后会自动记录。", "Configuration changes create backups automatically.")) }
             else {
                 List(model.backups) { backup in
                     HStack {
                         VStack(alignment: .leading, spacing: 5) { Text(backup.reason); Text(backup.date.formatted() + " · \(backup.files.count) files").font(.caption).foregroundStyle(.secondary) }
-                        Spacer(); Button(model.tr("还原…", "Restore…")) { restore = backup }.disabled(model.busy || model.steamRunning)
+                        Spacer(); Button(model.tr("Restore…", "Restore…")) { restore = backup }.disabled(model.busy || model.steamRunning)
                     }.padding(.vertical, 5)
                 }.listStyle(.inset)
             }
         }.confirmationDialog(model.tr("还原所选配置？当前配置会再次备份。", "Restore this configuration? Current configuration will be backed up first."), isPresented: Binding(get: { restore != nil }, set: { if !$0 { restore = nil } })) {
             if let record = restore, let ids = try? model.service.restoreGameIDs(record) {
                 ForEach(ids, id: \.self) { id in
-                    Button(model.tr("仅恢复游戏", "Restore only game") + " \(id)") {
+                    Button(model.tr("Restore only game", "Restore only game") + " \(id)") {
                         model.restore(record, appIDs: [id]); restore = nil
                     }
                 }
             } else {
-                Button(model.tr("确认还原", "Restore")) { if let restore { model.restore(restore) }; restore = nil }
+                Button(model.tr("Restore", "Restore")) { if let restore { model.restore(restore) }; restore = nil }
             }
         }
     }

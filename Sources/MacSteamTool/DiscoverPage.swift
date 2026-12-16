@@ -12,21 +12,21 @@ private struct DiscoverySearchContent: View {
     @ViewState<Bool> private var dlc = true
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PageHeader(title: model.tr("发现下一款游戏", "Find your next game"), subtitle: model.tr("通过游戏名称或 AppID 搜索，一键添加到游戏库。", "Search by game name or AppID and add to your library in one click.")) { EmptyView() }
+            PageHeader(title: model.tr("Find your next game", "Find your next game"), subtitle: model.tr("通过游戏名称或 AppID 搜索，一键添加到游戏库。", "Search by game name or AppID and add to your library in one click.")) { EmptyView() }
             Panel {
                 HStack(spacing: 13) {
                     Image(systemName: "magnifyingglass").font(.title3).foregroundStyle(Palette.accent)
                     TextField(model.tr("输入游戏名称或 AppID，例如 480", "Game title or AppID, e.g. 480"), text: $model.search).textFieldStyle(.plain).font(.system(size: 16)).onSubmit { model.searchGames() }
-                    Button(model.tr("搜索", "Search")) { model.searchGames() }.buttonStyle(.borderedProminent).controlSize(.large).disabled(model.busy)
+                    Button(model.tr("Search", "Search")) { model.searchGames() }.buttonStyle(.borderedProminent).controlSize(.large).disabled(model.busy)
                 }
                 Divider().padding(.vertical, 10)
-                HStack { Toggle(model.tr("同时查询 DLC", "Include DLC"), isOn: $dlc).toggleStyle(.checkbox); Spacer(); Text(model.tr("简体中文名称 · 支持原生 / Windows depot", "Localized names · native / Windows depots")).font(.system(size: 10)).foregroundStyle(.secondary) }
+                HStack { Toggle(model.tr("Include DLC", "Include DLC"), isOn: $dlc).toggleStyle(.checkbox); Spacer(); Text(model.tr("简体中文名称 · 支持原生 / Windows depot", "Localized names · native / Windows depots")).font(.system(size: 10)).foregroundStyle(.secondary) }
             }
             DiscoveryChartsPanel(isExpanded: $flow.chartsExpanded)
             if flow.query.isEmpty {
-                EmptyMessage(icon: "sparkle.magnifyingglass", title: model.tr("搜索，然后添加到你的游戏库", "Search, then add to your library"), detail: model.tr("点击“一键入库”后检查内容，缺项时尝试备用来源。仍不完整时会提示；入库后可在 Steam 下载游戏。", "Content is checked after clicking Add to library, with another source tried when needed. Any remaining gaps are shown; download the game in Steam after adding it."))
+                EmptyMessage(icon: "sparkle.magnifyingglass", title: model.tr("Search, then add to your library", "Search, then add to your library"), detail: model.tr("点击“一键入库”后检查内容，缺项时尝试备用来源。仍不完整时会提示；入库后可在 Steam 下载游戏。", "Content is checked after clicking Add to library, with another source tried when needed. Any remaining gaps are shown; download the game in Steam after adding it."))
             } else if flow.results.isEmpty && !flow.loading && flow.error.isEmpty && flow.nextOffset == nil {
-                EmptyMessage(icon: "magnifyingglass", title: model.tr("没有找到相关游戏", "No games found"), detail: model.tr("试试其他名称或 AppID。", "Try another title or AppID."))
+                EmptyMessage(icon: "magnifyingglass", title: model.tr("No games found", "No games found"), detail: model.tr("试试其他名称或 AppID。", "Try another title or AppID."))
             }
             ForEach(flow.results) { item in
                 DiscoverySearchRow(item: item, includeDLC: dlc)
@@ -47,7 +47,7 @@ private struct DiscoverySearchContent: View {
                 }
             } else if !flow.error.isEmpty {
                 Text(flow.error).multilineTextAlignment(.center)
-                Button(model.tr("重试", "Retry")) { flow.loadMore() }
+                Button(model.tr("Retry", "Retry")) { flow.loadMore() }
             } else if flow.nextOffset != nil {
                 Text(model.tr("已加载 \(flow.results.count) 个结果 · 继续下滑加载更多", "\(flow.results.count) results loaded · Scroll for more"))
             } else if !flow.results.isEmpty {
@@ -81,8 +81,8 @@ private struct DiscoverySearchRow: View {
                 }
                 Spacer()
                 VStack(spacing: 9) {
-                    Button(model.games.contains(where: { $0.id == item.id && $0.enabled }) ? model.tr("已入库", "Added") : model.tr("一键入库", "Add to library")) { model.addToLibrary(item.id, dlc: includeDLC) }.buttonStyle(.borderedProminent).disabled(model.busy || model.games.contains(where: { $0.id == item.id && $0.enabled }))
-                    GameStoreLink(title: model.tr("商店详情", "Store details"), appID: item.id)
+                    Button(model.games.contains(where: { $0.id == item.id && $0.enabled }) ? model.tr("Added", "Added") : model.tr("Add to library", "Add to library")) { model.addToLibrary(item.id, dlc: includeDLC) }.buttonStyle(.borderedProminent).disabled(model.busy || model.games.contains(where: { $0.id == item.id && $0.enabled }))
+                    GameStoreLink(title: model.tr("Store details", "Store details"), appID: item.id)
                         .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }

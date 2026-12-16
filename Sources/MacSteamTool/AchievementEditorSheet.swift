@@ -25,11 +25,11 @@ struct AchievementEditorSheet: View {
                     .frame(width: 44, height: 44).background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 5) {
                     Text(game.name).font(.title2.bold()).lineLimit(2)
-                    Text(model.tr("成就管理", "Achievements") + " · AppID \(game.id)").font(.caption).foregroundStyle(.secondary)
+                    Text(model.tr("Achievements", "Achievements") + " · AppID \(game.id)").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if model.steamRunning {
-                    Button(loaded ? model.tr("重新读取", "Reload") : model.tr("读取成就", "Load achievements")) { model.readAchievements() }
+                    Button(loaded ? model.tr("Reload", "Reload") : model.tr("Load achievements", "Load achievements")) { model.readAchievements() }
                         .disabled(model.busy || changes > 0)
                 }
             }.padding(20)
@@ -37,12 +37,12 @@ struct AchievementEditorSheet: View {
             if loaded && !model.achievements.isEmpty {
                 HStack {
                     TextField(model.tr("筛选成就名称或 ID", "Filter achievements by name or ID"), text: $filter).textFieldStyle(.roundedBorder)
-                    Menu(model.tr("批量编辑", "Bulk edit")) {
-                        Button(model.tr("全部解锁", "Unlock all")) { for index in model.achievements.indices { model.achievements[index].achieved = true } }
-                        Button(model.tr("全部锁定", "Lock all")) { for index in model.achievements.indices { model.achievements[index].achieved = false } }
-                        Button(model.tr("反选全部", "Invert all")) { model.invertAchievements() }
+                    Menu(model.tr("Bulk edit", "Bulk edit")) {
+                        Button(model.tr("Unlock all", "Unlock all")) { for index in model.achievements.indices { model.achievements[index].achieved = true } }
+                        Button(model.tr("Lock all", "Lock all")) { for index in model.achievements.indices { model.achievements[index].achieved = false } }
+                        Button(model.tr("Invert all", "Invert all")) { model.invertAchievements() }
                         Divider()
-                        Button(model.tr("撤销本次编辑", "Discard edits")) { model.achievements = model.originalAchievements }.disabled(changes == 0)
+                        Button(model.tr("Discard edits", "Discard edits")) { model.achievements = model.originalAchievements }.disabled(changes == 0)
                     }.fixedSize().disabled(model.busy)
                 }.padding(.horizontal, 20).padding(.vertical, 12)
             }
@@ -52,9 +52,9 @@ struct AchievementEditorSheet: View {
                     if loaded {
                         let rows = matching
                         if model.achievements.isEmpty {
-                            EmptyMessage(icon: "trophy", title: model.tr("没有成就条目", "No achievements"), detail: model.tr("Steam 未返回这款游戏的成就。", "Steam returned no achievements for this game."))
+                            EmptyMessage(icon: "trophy", title: model.tr("No achievements", "No achievements"), detail: model.tr("Steam 未返回这款游戏的成就。", "Steam returned no achievements for this game."))
                         } else if rows.isEmpty {
-                            EmptyMessage(icon: "magnifyingglass", title: model.tr("没有匹配的成就", "No matching achievements"), detail: model.tr("试试其他名称或成就 ID。", "Try another name or achievement ID."))
+                            EmptyMessage(icon: "magnifyingglass", title: model.tr("No matching achievements", "No matching achievements"), detail: model.tr("试试其他名称或成就 ID。", "Try another name or achievement ID."))
                         } else {
                             LazyVStack(spacing: 0) {
                                 ForEach(rows) { row in
@@ -68,7 +68,7 @@ struct AchievementEditorSheet: View {
                     } else {
                         if !model.steamRunning {
                             EmptyMessage(icon: "person.crop.circle", title: model.tr("请先登录 Steam", "Sign in to Steam"), detail: model.tr("启动原生 Steam 并登录拥有这款游戏的账号，然后读取成就。", "Launch native Steam and sign in with an account that owns this game, then load its achievements."))
-                            Button(model.tr("启动 Steam", "Launch Steam")) { model.launchSteam() }
+                            Button(model.tr("Launch Steam", "Launch Steam")) { model.launchSteam() }
                                 .frame(maxWidth: .infinity).disabled(model.testing)
                         } else if !model.achievementStatus.isEmpty {
                             Label(model.achievementStatus, systemImage: "info.circle")
@@ -85,7 +85,7 @@ struct AchievementEditorSheet: View {
                     HStack {
                         if loaded { ProgressView().controlSize(.small); Text(model.progress).font(.caption) }
                         Spacer()
-                        if model.canCancelOperation { Button(model.tr("取消操作", "Cancel operation")) { model.cancel() } }
+                        if model.canCancelOperation { Button(model.tr("Cancel operation", "Cancel operation")) { model.cancel() } }
                     }
                 } else if loaded && !model.achievementStatus.isEmpty {
                     Text(model.achievementStatus).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
@@ -95,7 +95,7 @@ struct AchievementEditorSheet: View {
                         Text(model.tr("已解锁 \(progress.unlocked)/\(progress.total)", "\(progress.unlocked)/\(progress.total) unlocked")).font(.caption).monospacedDigit()
                     }
                     Spacer()
-                    Button(model.tr("关闭", "Close"), action: requestClose).keyboardShortcut(.cancelAction).disabled(model.busy)
+                    Button(model.tr("Close", "Close"), action: requestClose).keyboardShortcut(.cancelAction).disabled(model.busy)
                     Button(changes == 0 ? saveTitle : "\(saveTitle) (\(changes))") { model.saveAchievements() }
                         .buttonStyle(.borderedProminent).disabled(!loaded || model.busy || changes == 0 || !model.steamRunning)
                 }
@@ -105,11 +105,11 @@ struct AchievementEditorSheet: View {
         .onAppear { if model.steamRunning { model.readAchievements() } }
         .interactiveDismissDisabled(model.busy || changes > 0)
         .confirmationDialog(model.tr("放弃未保存的成就更改？", "Discard unsaved achievement changes?"), isPresented: $confirmDiscard) {
-            Button(model.tr("放弃更改并关闭", "Discard and close"), role: .destructive) {
+            Button(model.tr("Discard and close", "Discard and close"), role: .destructive) {
                 model.achievements = model.originalAchievements
                 dismiss()
             }
-            Button(model.tr("继续编辑", "Keep editing"), role: .cancel) {}
+            Button(model.tr("Keep editing", "Keep editing"), role: .cancel) {}
         }
     }
 
@@ -138,10 +138,10 @@ struct AchievementEditorSheet: View {
     }
 
     private var diagnostics: some View {
-        DisclosureGroup(model.tr("兼容性与启动检查", "Compatibility and startup checks")) {
+        DisclosureGroup(model.tr("Compatibility and startup checks", "Compatibility and startup checks")) {
             VStack(alignment: .leading, spacing: 10) {
                 if game.enabled {
-                    Button(model.tr("初始化兼容成就", "Initialize compatible achievements")) { model.repairAchievements() }
+                    Button(model.tr("Initialize compatible achievements", "Initialize compatible achievements")) { model.repairAchievements() }
                         .disabled(model.busy || !model.steamRunning || !model.achievementChanges.isEmpty)
                     Text(model.tr("若读取时返回 EResult=2，可获取公开成就定义。完成后请重启 Steam，再重新读取。", "If loading returns EResult=2, fetch the public achievement definitions. Restart Steam afterward, then reload."))
                         .font(.caption).foregroundStyle(.secondary)

@@ -20,14 +20,14 @@ enum Page: String, CaseIterable, Identifiable {
     }
     var titles: (String, String) {
         switch self {
-        case .library: ("游戏库", "Library"); case .discover: ("搜索入库", "Discover"); case .manifests: ("清单管理", "Manifests")
-        case .saves: ("存档与备份", "Saves & backups"); case .accounts: ("Steam 账号", "Steam accounts")
-        case .runtime: ("运行环境", "Runtime"); case .settings: ("设置", "Settings")
-        case .achievements: ("成就管理", "Achievements")
-        case .multiplayer: ("联机", "Multiplayer")
-        case .offlineTools: ("离线工具（实验性）", "Offline tools (experimental)")
-        case .containers: ("容器管理", "Containers")
-        case .guide: ("使用指南", "Getting started")
+        case .library: ("Library", "Library"); case .discover: ("Discover", "Discover"); case .manifests: ("Manifests", "Manifests")
+        case .saves: ("Saves & backups", "Saves & backups"); case .accounts: ("Steam accounts", "Steam accounts")
+        case .runtime: ("Runtime", "Runtime"); case .settings: ("Settings", "Settings")
+        case .achievements: ("Achievements", "Achievements")
+        case .multiplayer: ("Multiplayer", "Multiplayer")
+        case .offlineTools: ("Offline tools (experimental)", "Offline tools (experimental)")
+        case .containers: ("Containers", "Containers")
+        case .guide: ("Getting started", "Getting started")
         }
     }
 }
@@ -532,7 +532,7 @@ enum SteamLaunchRequest {
     }
     func restartSteam() {
         guard !testing else { log("测试环境不重启真实 Steam"); return }
-        run(tr("重启 Steam", "Restart Steam")) {
+        run(tr("Restart Steam", "Restart Steam")) {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: "com.valvesoftware.steam") { app.terminate() }
             for _ in 0..<30 {
                 if !self.steamRunning { break }
@@ -583,7 +583,7 @@ enum SteamLaunchRequest {
             let sums = try await Task.detached { try Saves.verifyBackup(source) }.value
             let alert = NSAlert(); alert.messageText = self.tr("还原这份存档备份？", "Restore this save backup?")
             alert.informativeText = "\(sums.count) files\n\(source.path)\n→ \(save.url.path)\n\n" + self.tr("目标目录现有内容会先完整备份，再替换。请确认游戏已退出。", "Current destination files will be backed up before replacement. Make sure the game is closed.")
-            alert.addButton(withTitle: self.tr("还原", "Restore")); alert.addButton(withTitle: self.tr("取消", "Cancel"))
+            alert.addButton(withTitle: self.tr("Restore", "Restore")); alert.addButton(withTitle: self.tr("Cancel", "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             guard !self.steamRunning else { throw AppFailure("Steam 已启动，未还原存档 / Steam started; saves were not restored") }
             let root = self.paths.data.appendingPathComponent("SaveBackups")
@@ -600,7 +600,7 @@ enum SteamLaunchRequest {
         guard !steamRunning else { fail(AppFailure("请先退出游戏和 Steam，再清空存档 / Quit the game and Steam before clearing saves")); return }
         let alert = NSAlert(); alert.messageText = tr("备份后清空此存档目录？", "Back up and clear this save folder?")
         alert.informativeText = save.url.path + "\n\n" + tr("完整备份并校验成功后才会清空。游戏进度将重置，Steam 云端可能重新下载原有存档。请确认游戏已退出。", "Files are removed only after a verified backup. Progress resets; Steam Cloud may download existing saves again. Make sure the game is closed.")
-        alert.addButton(withTitle: tr("备份并清空", "Back up and clear")); alert.addButton(withTitle: tr("取消", "Cancel"))
+        alert.addButton(withTitle: tr("备份并清空", "Back up and clear")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         run(tr("备份并清空存档", "Back up and clear saves"), cancellable: false) {
             guard !self.steamRunning else { throw AppFailure("请先退出游戏和 Steam / Quit the game and Steam first") }
@@ -690,7 +690,7 @@ enum SteamLaunchRequest {
     }
     func repairAchievements() {
         guard let id = achievementGame?.id, !busy else { return }
-        run(tr("初始化兼容成就", "Initialize compatible achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
+        run(tr("Initialize compatible achievements", "Initialize compatible achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
             guard !self.testing, self.steamRunning else { throw AppFailure("请先登录并启动 Steam / Start Steam and sign in first") }
             try await AchievementRepair.prepare(appID: id, paths: self.paths, worker: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/MacSteamToolWorker"))
             self.achievementStatus = self.tr("定义已取得；重启 Steam 后读取成就。兼容记录保存到当前账号的本机/已配置统计云端。", "Schema ready. Restart Steam, then load achievements. Compatibility records use this account's local/configured statistics storage.")
@@ -702,7 +702,7 @@ enum SteamLaunchRequest {
         let compatible = achievementBackend == "compatibility"
         let alert = NSAlert(); alert.messageText = compatible ? tr("保存兼容成就记录？", "Save compatibility achievements?") : tr("保存成就更改到 Steam？", "Save achievement changes to Steam?")
         alert.informativeText = "App \(id) · \(changes.count) " + (compatible ? tr("项更改。保存后会重读并校验本机记录；这不表示写入 Valve 账号服务器。", "changes. The local record will be reread and verified; this does not mean Valve account servers accepted it.") : tr("项更改。成功回调后才会显示已保存。", "changes. Saved status requires a successful Steam callback."))
-        alert.addButton(withTitle: compatible ? tr("保存兼容记录", "Save compatibility record") : tr("保存到 Steam", "Save to Steam")); alert.addButton(withTitle: tr("取消", "Cancel"))
+        alert.addButton(withTitle: compatible ? tr("保存兼容记录", "Save compatibility record") : tr("保存到 Steam", "Save to Steam")); alert.addButton(withTitle: tr("Cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         run(tr("保存 Steam 成就", "Save Steam achievements"), onFailure: { self.achievementStatus = $0.localizedDescription }) {
             guard !self.testing, self.steamRunning else { throw AppFailure("Steam 未运行，无法写入 / Steam is not running; cannot write changes") }

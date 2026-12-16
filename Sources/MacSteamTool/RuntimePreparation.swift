@@ -156,7 +156,7 @@ extension AppModel {
         let selected = OneClickSetup.resolveSteamPath(paths)
         guard NativeSteamBootstrap.isSteamApplication(selected.steamApp) else { return false }
         pendingSteamLaunch = nil
-        run(tr("打开 Steam", "Open Steam")) {
+        run(tr("Open Steam", "Open Steam")) {
             guard !RuntimeInstaller.backups(selected).contains(where: \.interrupted) else {
                 throw AppFailure("请先在诊断与恢复中恢复中断的安装 / Recover the interrupted installation in Diagnostics and recovery first")
             }

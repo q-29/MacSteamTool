@@ -14,7 +14,7 @@ struct OfflineToolsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             PageHeader(
-                title: model.tr("离线工具与还原", "Offline tools & restore"),
+                title: model.tr("Offline tools & restore", "Offline tools & restore"),
                 subtitle: model.tr(
                     "离线启动是实验性功能，开发者尚未进行实机测试。应用配置后，游戏仍可能无法离线启动。",
                     "Offline launch is experimental. The developer hasn’t tested it with a game yet, so your game may still fail to launch offline after you apply the settings."
@@ -23,15 +23,15 @@ struct OfflineToolsPage: View {
             Panel { PatchTargetPanel(appID: $appID, customRoot: $customRoot) }
             OfflineToolsPanel(appID: $appID, gameRoot: gameRoot) { value in plan = value }
             Panel {
-                Text(model.tr("已部署记录", "Deployment history")).font(.headline)
-                if receipts.isEmpty { Text(model.tr("尚未部署补丁", "No patches deployed")).foregroundStyle(.secondary) }
+                Text(model.tr("Deployment history", "Deployment history")).font(.headline)
+                if receipts.isEmpty { Text(model.tr("No patches deployed", "No patches deployed")).foregroundStyle(.secondary) }
                 ForEach(receipts) { receipt in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             VStack(alignment: .leading) { Text("App \(receipt.appID) · \(receipt.source)"); Text(receipt.gameRoot).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
                             Spacer(); Text(receipt.date, style: .date).font(.caption)
-                            Button(model.tr("检查补丁加载", "Check DLL loading")) { verifyLoading(receipt) }.disabled(receipt.restored || receipt.windowsTarget == nil || model.busy)
-                            Button(receipt.restored ? model.tr("已还原", "Restored") : model.tr("还原", "Restore")) { restoring = receipt }.disabled(receipt.restored || model.busy || model.steamRunning)
+                            Button(model.tr("Check DLL loading", "Check DLL loading")) { verifyLoading(receipt) }.disabled(receipt.restored || receipt.windowsTarget == nil || model.busy)
+                            Button(receipt.restored ? model.tr("Restored", "Restored") : model.tr("Restore", "Restore")) { restoring = receipt }.disabled(receipt.restored || model.busy || model.steamRunning)
                         }
                         if receipt.windowsTarget == nil { Text(model.tr("此记录未保存 Windows 运行目标；重新预览部署后才能校验加载。", "No Windows runtime identity in this record; preview and redeploy to enable load checks.")).font(.caption).foregroundStyle(.secondary) }
                         if let check = loadChecks[receipt.id] {
@@ -49,19 +49,19 @@ struct OfflineToolsPage: View {
         .sheet(item: $plan) { value in
             VStack(alignment: .leading, spacing: 14) {
                 SheetHeader(onClose: { plan = nil }) {
-                    Text(model.tr("补丁部署预览", "Patch deployment preview")).font(.title2.bold())
+                    Text(model.tr("Patch deployment preview", "Patch deployment preview")).font(.title2.bold())
                 }
                 Text(value.gameRoot.path).font(.caption).textSelection(.enabled)
                 Text(model.tr("\(value.entries.count) 个文件，\(value.entries.filter(\.replacing).count) 个将被覆盖并备份", "\(value.entries.count) files; \(value.entries.filter(\.replacing).count) will be replaced and backed up"))
                 if let target = value.windowsTarget { Text("Windows \(target.architecture.rawValue) · \(target.kind.rawValue)\n" + target.executable + "\n" + target.prefix).font(.caption).textSelection(.enabled) }
                 if let registry = value.registry { Text(model.tr("还将备份并修改 Wine 注册表：", "Also back up and update Wine registry: ") + registry.url.path).font(.caption).foregroundStyle(.orange) }
                 ScrollView { VStack(alignment: .leading) { ForEach(value.entries) { entry in HStack { Text(entry.replacing ? model.tr("替换", "Replace") : model.tr("新增", "Add")).foregroundStyle(entry.replacing ? .orange : .green).frame(width: 65); Text(entry.relative).font(.system(size: 11, design: .monospaced)); Spacer(); Text(ByteCountFormatter.string(fromByteCount: Int64(entry.data.count), countStyle: .file)).font(.caption) } } } }.frame(height: 320)
-                HStack { Spacer(); Button(model.tr("取消", "Cancel")) { plan = nil }; Button(model.tr("备份并部署", "Back up & deploy")) { install(value) }.buttonStyle(.borderedProminent).disabled(model.busy || model.steamRunning) }
+                HStack { Spacer(); Button(model.tr("Cancel", "Cancel")) { plan = nil }; Button(model.tr("Back up & deploy", "Back up & deploy")) { install(value) }.buttonStyle(.borderedProminent).disabled(model.busy || model.steamRunning) }
                 if model.steamRunning { Text(model.tr("请先退出 Steam", "Quit Steam first")).foregroundStyle(.orange).font(.caption) }
             }.padding(25).frame(width: 760)
         }
         .confirmationDialog(model.tr("还原此补丁的全部修改？", "Restore all changes from this patch?"), isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } })) {
-            Button(model.tr("校验并还原", "Verify & restore")) { if let receipt = restoring { restore(receipt) }; restoring = nil }
+            Button(model.tr("Verify & restore", "Verify & restore")) { if let receipt = restoring { restore(receipt) }; restoring = nil }
         }
     }
     private var gameRoot: URL? { customRoot ?? model.games.first(where: { $0.id == appID })?.installed?.folder }

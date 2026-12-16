@@ -46,12 +46,12 @@ private struct SteamWebSheet: View {
         VStack(spacing: 0) {
             SheetHeader(onClose: { dismiss() }) {
                 Button { browser.webView.goBack() } label: {
-                    Label(model.tr("后退", "Back"), systemImage: "chevron.backward")
+                    Label(model.tr("Back", "Back"), systemImage: "chevron.backward")
                 }
                 .labelStyle(.iconOnly)
                 .disabled(!browser.canGoBack)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(browser.title ?? model.tr("网页", "Web page")).font(.headline).lineLimit(1)
+                    Text(browser.title ?? model.tr("Web page", "Web page")).font(.headline).lineLimit(1)
                     Text(browser.location?.host ?? url.host ?? "")
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -63,8 +63,8 @@ private struct SteamWebSheet: View {
                 .overlay {
                     if browser.failed {
                         VStack(spacing: 12) {
-                            Text(model.tr("无法加载网页", "Couldn’t load the page"))
-                            Button(model.tr("重新打开", "Reopen"), action: openPage)
+                            Text(model.tr("Couldn’t load the page", "Couldn’t load the page"))
+                            Button(model.tr("Reopen", "Reopen"), action: openPage)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.background)

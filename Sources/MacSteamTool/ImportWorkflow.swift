@@ -60,7 +60,7 @@ struct ImportWorkflowSheet: View {
                         if !activity.finished { ProgressView().controlSize(.large) }
                         else { Image(systemName: activity.cancelled ? "xmark.circle" : activity.failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").font(.largeTitle).foregroundStyle(activity.cancelled ? Color.secondary : activity.failed ? Palette.amber : Palette.green) }
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(activity.finished ? model.tr("入库检查结果", "Import check result") : model.tr("正在检查并准备入库", "Checking and preparing import")).font(.title2.bold())
+                            Text(activity.finished ? model.tr("Import check result", "Import check result") : model.tr("Checking and preparing import", "Checking and preparing import")).font(.title2.bold())
                             Text("AppID \(String(activity.appID))").font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -75,10 +75,10 @@ struct ImportWorkflowSheet: View {
                     Divider()
                     HStack {
                         if !activity.finished {
-                            Button(model.tr("取消检查", "Cancel check")) { model.cancel() }.disabled(!model.canCancelOperation)
+                            Button(model.tr("Cancel check", "Cancel check")) { model.cancel() }.disabled(!model.canCancelOperation)
                         }
                         Spacer()
-                        if activity.finished { Button(model.tr("完成", "Done")) { model.closeImportWorkflow() }.buttonStyle(.borderedProminent).disabled(model.busy) }
+                        if activity.finished { Button(model.tr("Done", "Done")) { model.closeImportWorkflow() }.buttonStyle(.borderedProminent).disabled(model.busy) }
                     }
                 }.padding(26).frame(width: 820, height: 680)
             }
@@ -92,13 +92,13 @@ struct ImportContentList: View {
     var body: some View {
         if !items.isEmpty {
             LazyVStack(alignment: .leading, spacing: 12) {
-                Text(model.tr("内容检查明细", "Content check details")).font(.headline)
+                Text(model.tr("Content check details", "Content check details")).font(.headline)
                 ForEach(items) { item in
                     Panel(padding: 12) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.name).font(.headline).fixedSize(horizontal: false, vertical: true)
-                                Text("\(item.isMain ? model.tr("主游戏", "Main game") : "DLC") · AppID \(String(item.id))").font(.caption).foregroundStyle(.secondary)
+                                Text("\(item.isMain ? model.tr("Main game", "Main game") : "DLC") · AppID \(String(item.id))").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Text((!item.metadataKnown || !item.issues.isEmpty) ? model.tr("资料待核实", "Metadata unverified") : !item.missingDepots.isEmpty ? model.tr("缺少密钥", "Missing keys") : model.tr("范围内密钥齐全", "Scoped keys complete"))
@@ -134,9 +134,9 @@ struct ImportCheckLog: View {
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label(model.tr("完整检查日志", "Full check log"), systemImage: "list.bullet.rectangle").font(.headline)
+                    Label(model.tr("Full check log", "Full check log"), systemImage: "list.bullet.rectangle").font(.headline)
                     Spacer()
-                    Button(model.tr("复制日志", "Copy log")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string) }.font(.caption)
+                    Button(model.tr("Copy log", "Copy log")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string) }.font(.caption)
                 }
                 ScrollViewReader { proxy in
                     ScrollView {

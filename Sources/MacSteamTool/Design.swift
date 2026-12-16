@@ -118,11 +118,11 @@ struct Cover: View {
                 if loading { ProgressView().controlSize(.small).padding(8) }
                 else if failed {
                     Button { retry += 1 } label: { Image(systemName: "arrow.clockwise").padding(7) }.buttonStyle(.plain)
-                        .help(model.tr("重新加载封面", "Reload cover")).accessibilityLabel(model.tr("重新加载封面", "Reload cover"))
+                        .help(model.tr("Reload cover", "Reload cover")).accessibilityLabel(model.tr("Reload cover", "Reload cover"))
                 }
             }
         }.frame(height: height).clipped().accessibilityLabel(name)
-        .contextMenu { Button(model.tr("重新加载封面", "Reload cover")) { retry += 1 } }
+        .contextMenu { Button(model.tr("Reload cover", "Reload cover")) { retry += 1 } }
         .task(id: request) {
             loading = true; failed = false
             let cached = await model.covers.cachedImage(appID: request.app, steam: URL(fileURLWithPath: request.steam))

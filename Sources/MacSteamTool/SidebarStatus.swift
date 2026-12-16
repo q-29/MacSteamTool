@@ -10,7 +10,7 @@ struct SidebarStatus: View {
         } else if model.page != .guide {
             SidebarStatusLink(title: model.title(.runtime), icon: Page.runtime.icon,
                               status: flow.statusTitle(model), color: flow.working || flow.state == .checking ? Palette.accent : Palette.amber,
-                              actionTitle: model.tr("查看安装步骤", "View setup steps")) { model.page = .guide }
+                              actionTitle: model.tr("View setup steps", "View setup steps")) { model.page = .guide }
         }
     }
 }
@@ -22,11 +22,11 @@ private struct MultiplayerSidebarStatus: View {
     var body: some View {
         let failed = !client.starting && !client.running && client.failure != nil
         let connected = client.running && client.state.steamReady == true
-        SidebarStatusLink(title: model.tr("联机状态", "Multiplayer status"), icon: Page.multiplayer.icon,
-                          status: failed ? model.tr("联机服务异常", "Multiplayer service error") : client.statusText(model),
+        SidebarStatusLink(title: model.tr("Multiplayer status", "Multiplayer status"), icon: Page.multiplayer.icon,
+                          status: failed ? model.tr("Multiplayer service error", "Multiplayer service error") : client.statusText(model),
                           color: failed ? Palette.amber : connected ? Palette.green : .secondary,
                           detail: connected && client.state.active ? client.state.lobbyName : nil,
-                          actionTitle: model.tr("打开联机", "Open multiplayer")) { model.page = .multiplayer }
+                          actionTitle: model.tr("Open multiplayer", "Open multiplayer")) { model.page = .multiplayer }
     }
 }
 
