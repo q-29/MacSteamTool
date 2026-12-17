@@ -52,7 +52,10 @@ while read -r kind id file sha; do
         [[ "$fetched" == 1 ]] || { echo "Valve package download failed: $id"; exit 1; }
     fi
     mkdir -p "$stage/package-$id"
-    /usr/bin/unzip -q -o "$zip" -d "$stage/package-$id"
+    # Apple's unzip rejects symlinks that point outside the extraction
+    # directory (the Steam linux package has two such legacycompat links)
+    # and exits nonzero, so use bsdtar, which extracts them faithfully.
+    /usr/bin/tar -xf "$zip" -C "$stage/package-$id"
 done < "$resources/valve-packages.manifest"
 while read -r kind output package inner sha; do
     [[ "$kind" == file ]] || continue
