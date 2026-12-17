@@ -13,7 +13,7 @@ public enum SteamLibrary {
             guard let id = TextUtil.validID(entry.key), ids.contains(id),
                   let key = entry.children?.string("DecryptionKey")?.lowercased(), TextUtil.validKey(key) else { continue }
             if let previous = keys[id], previous != key {
-                throw AppFailure("Steam 本机缓存存在冲突：Depot \(id) / Conflicting Steam cache entries")
+                throw AppFailure("Conflicting Steam cache entries for depot \(id)")
             }
             keys[id] = key
         }
@@ -58,17 +58,17 @@ public enum SteamLibrary {
             for file in FileStore.files(dir) where file.pathExtension.lowercased() == "lua" {
                 do {
                     let doc = try LuaDocument.parse(FileStore.text(file), suggestedID: TextUtil.validID(file.deletingPathExtension().lastPathComponent))
-                    if result[doc.appID]?.luaURL != nil { result[doc.appID]?.warnings.append("启用与禁用文件夹有重复 Lua，请处理重复文件 / Duplicate Lua files in enabled and disabled folders; resolve the duplicates"); continue }
+                    if result[doc.appID]?.luaURL != nil { result[doc.appID]?.warnings.append("Duplicate Lua files in enabled and disabled folders; resolve the duplicates"); continue }
                     var game = result[doc.appID] ?? Game(id: doc.appID, name: "App \(doc.appID)")
                     game.luaURL = file; game.source = "Lua"; game.dlcIDs = doc.dlcIDs; game.depotCount = doc.depots.count
                     game.name = metadata[doc.appID]?.name ?? config.names[doc.appID] ?? (doc.name.isEmpty ? "App \(doc.appID)" : doc.name)
                     game.warnings += doc.warnings
-                    if dir == paths.disabled && game.enabled { game.warnings.append("Lua 在禁用目录，但 macSteam 配置仍启用此游戏 / Lua is in the disabled folder but macSteam still enables this game") }
+                    if dir == paths.disabled && game.enabled { game.warnings.append("Lua is in the disabled folder but macSteam still enables this game") }
                     result[doc.appID] = game
                 } catch {
                     if let id = TextUtil.validID(file.deletingPathExtension().lastPathComponent) {
                         result[id] = Game(id: id, name: "App \(id)", luaURL: file, enabled: config.apps.contains(id), source: "Lua", warnings: [error.localizedDescription])
-                    } else { throw AppFailure("\(file.lastPathComponent)：\(error.localizedDescription)") }
+                    } else { throw AppFailure("\(file.lastPathComponent): \(error.localizedDescription)") }
                 }
             }
         }
@@ -93,7 +93,7 @@ public final class LibraryService {
     public func configSnapshot() throws -> (MacSteamConfig, String) {
         guard FileStore.fm.fileExists(atPath: paths.config.path) else { return (MacSteamConfig(), "missing") }
         let data = try FileStore.read(paths.config)
-        guard let text = String(data: data, encoding: .utf8) else { throw AppFailure("macSteam 配置不是 UTF-8 / macSteam configuration is not UTF-8") }
+        guard let text = String(data: data, encoding: .utf8) else { throw AppFailure("macSteam configuration is not UTF-8") }
         return (try MacSteamConfig.parse(text), FileStore.hash(data))
     }
     public func plan(_ files: [ImportFile]) throws -> ImportPlan {
@@ -103,22 +103,22 @@ public final class LibraryService {
             let ext = URL(fileURLWithPath: file.name).pathExtension.lowercased()
             let target: URL
             if ext == "lua" {
-                guard let text = String(data: file.data, encoding: .utf8) else { throw AppFailure("Lua 编码必须为 UTF-8 / Lua must use UTF-8 encoding") }
+                guard let text = String(data: file.data, encoding: .utf8) else { throw AppFailure("Lua must use UTF-8 encoding") }
                 let suggested = TextUtil.validID(URL(fileURLWithPath: file.name).deletingPathExtension().lastPathComponent)
                 let doc = try LuaDocument.parse(text, suggestedID: suggested)
-                guard ids.insert(doc.appID).inserted else { throw AppFailure("重复的游戏 Lua / Duplicate game Lua file：\(doc.appID)") }
+                guard ids.insert(doc.appID).inserted else { throw AppFailure("Duplicate game Lua file: \(doc.appID)") }
                 documents.append(doc); warnings += doc.warnings
                 target = paths.lua.appendingPathComponent("\(doc.appID).lua")
             } else if ext == "manifest" {
                 guard let match = TextUtil.matches(#"^(\d+)_(\d+)\.manifest$"#, file.name).first,
-                      let depot = TextUtil.validID(match[1]) else { throw AppFailure("无效的 depot manifest 文件名 / Invalid depot manifest filename：\(file.name)") }
+                      let depot = TextUtil.validID(match[1]) else { throw AppFailure("Invalid depot manifest filename: \(file.name)") }
                 try SteamManifest.validate(file.data, depot: depot, manifest: match[2])
                 target = paths.depotCache.appendingPathComponent(file.name)
             } else if ext == "bin" {
-                guard !TextUtil.matches(#"^UserGameStatsSchema_\d+\.bin$"#, file.name).isEmpty else { throw AppFailure("只支持 UserGameStatsSchema_<AppID>.bin 格式 / Only UserGameStatsSchema_<AppID>.bin is supported") }
+                guard !TextUtil.matches(#"^UserGameStatsSchema_\d+\.bin$"#, file.name).isEmpty else { throw AppFailure("Only UserGameStatsSchema_<AppID>.bin is supported") }
                 target = paths.steam.appendingPathComponent("appcache/stats/\(file.name)")
-            } else { throw AppFailure("不支持的文件 / Unsupported file：\(file.name)") }
-            guard destinations.insert(target.path).inserted else { throw AppFailure("重复的目标文件 / Duplicate destination file") }
+            } else { throw AppFailure("Unsupported file: \(file.name)") }
+            guard destinations.insert(target.path).inserted else { throw AppFailure("Duplicate destination file") }
             if FileStore.fm.fileExists(atPath: target.path) { replacing.append(target.lastPathComponent) }
         }
         return ImportPlan(files: files, documents: documents, warnings: Array(Set(warnings)).sorted(), replacing: replacing)
@@ -137,7 +137,7 @@ public final class LibraryService {
             if file.name.hasSuffix(".bin") { changes.append((paths.steam.appendingPathComponent("appcache/stats/\(file.name)"), file.data)) }
         }
         if !plan.documents.isEmpty { changes.append((paths.config, Data(config.serialized().utf8))) }
-        try applyLibraryChanges(changes, config: config, hash: hash, apps: plan.documents.map(\.appID), reason: "导入 \(plan.documents.count) 个游戏 / \(plan.files.count) 个文件")
+        try applyLibraryChanges(changes, config: config, hash: hash, apps: plan.documents.map(\.appID), reason: "Import \(plan.documents.count) games · \(plan.files.count) files")
     }
     public func setEnabled(_ game: Game, enabled: Bool) throws {
         var (config, hash) = try configSnapshot()
@@ -150,18 +150,18 @@ public final class LibraryService {
         changes.append((target, Data(content.utf8)))
         if FileStore.fm.fileExists(atPath: opposite.path) { changes.append((opposite, nil)) }
         changes.append((paths.config, Data(config.serialized().utf8)))
-        try applyLibraryChanges(changes, config: config, hash: hash, apps: enabled ? [game.id] : [], removing: enabled ? [] : [game.id], reason: "\(enabled ? "启用" : "禁用") \(game.name)")
+        try applyLibraryChanges(changes, config: config, hash: hash, apps: enabled ? [game.id] : [], removing: enabled ? [] : [game.id], reason: "\(enabled ? "Enable" : "Disable") \(game.name)")
     }
     public func remove(_ game: Game) throws {
         try SaveGameMetadataStore.remember(paths: paths, games: [game])
         var (config, hash) = try configSnapshot(); config.remove(game.id)
         var changes: [(URL, Data?)] = [(paths.config, Data(config.serialized().utf8))]
         for file in [paths.lua.appendingPathComponent("\(game.id).lua"), paths.disabled.appendingPathComponent("\(game.id).lua")] where FileStore.fm.fileExists(atPath: file.path) { changes.append((file, nil)) }
-        try applyLibraryChanges(changes, config: config, hash: hash, apps: [], removing: [game.id], restoreScope: [game.id], reason: "移除 \(game.name)")
+        try applyLibraryChanges(changes, config: config, hash: hash, apps: [], removing: [game.id], restoreScope: [game.id], reason: "Remove \(game.name)")
     }
     public enum BatchAction { case enable, disable, remove }
     public func batch(_ games: [Game], action: BatchAction) throws {
-        guard !games.isEmpty, Set(games.map(\.id)).count == games.count, games.allSatisfy({ $0.source != "Steam" }) else { throw AppFailure("请选择受管游戏 / Select managed games") }
+        guard !games.isEmpty, Set(games.map(\.id)).count == games.count, games.allSatisfy({ $0.source != "Steam" }) else { throw AppFailure("Select managed games") }
         if action == .remove { try SaveGameMetadataStore.remember(paths: paths, games: games) }
         var (config, hash) = try configSnapshot()
         var changes: [(URL, Data?)] = [], enabled: [Int] = [], removed: [Int] = []
@@ -173,7 +173,7 @@ public final class LibraryService {
             } else {
                 let content = try game.luaURL.map { try FileStore.text($0) } ?? config.lua(for: game.id)
                 let doc = try LuaDocument.parse(content, suggestedID: game.id)
-                guard doc.appID == game.id else { throw AppFailure("Lua AppID 不匹配 / Lua AppID mismatch") }
+                guard doc.appID == game.id else { throw AppFailure("Lua AppID mismatch") }
                 if action == .enable { try config.merge(doc, name: game.name); enabled.append(game.id) }
                 else { config.remove(game.id); removed.append(game.id) }
                 changes.append((action == .enable ? active : disabled, Data(content.utf8)))
@@ -182,7 +182,7 @@ public final class LibraryService {
             }
         }
         changes.append((paths.config, Data(config.serialized().utf8)))
-        try applyLibraryChanges(changes, config: config, hash: hash, apps: enabled, removing: removed, restoreScope: action == .remove ? games.map(\.id) : nil, reason: "批量管理 \(games.count) 个游戏")
+        try applyLibraryChanges(changes, config: config, hash: hash, apps: enabled, removing: removed, restoreScope: action == .remove ? games.map(\.id) : nil, reason: "Manage \(games.count) games")
     }
     public func export(_ games: [Game], to url: URL) throws {
         let (config, _) = try configSnapshot(); var files: [ImportFile] = []; var names = Set<String>()
@@ -206,7 +206,7 @@ public final class LibraryService {
         var (config, hash) = try configSnapshot()
         if game.enabled { config.remove(game.id); try config.merge(doc, name: game.name) }
         let target = game.luaURL ?? (game.enabled ? paths.lua : paths.disabled).appendingPathComponent("\(game.id).lua")
-        try applyLibraryChanges([(target, Data(text.utf8)), (paths.config, Data(config.serialized().utf8))], config: config, hash: hash, apps: game.enabled ? [game.id] : [], removing: game.enabled ? [] : [game.id], reason: "编辑 \(game.name)")
+        try applyLibraryChanges([(target, Data(text.utf8)), (paths.config, Data(config.serialized().utf8))], config: config, hash: hash, apps: game.enabled ? [game.id] : [], removing: game.enabled ? [] : [game.id], reason: "Edit \(game.name)")
     }
     private func applyLibraryChanges(_ changes: [(URL, Data?)], config: MacSteamConfig, hash: String, apps: [Int], removing: [Int] = [], restoreScope: [Int]? = nil, additionalExpectations: [URL: String] = [:], reason: String) throws {
         var changes = changes
@@ -225,17 +225,17 @@ public final class LibraryService {
     public func restoreGameIDs(_ record: BackupRecord) throws -> [Int]? {
         if let ids = record.libraryAppIDs {
             guard !ids.isEmpty, Set(ids).count == ids.count,
-                  ids.allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("备份游戏范围无效 / Invalid backup game scope") }
+                  ids.allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("Invalid backup game scope") }
             return ids.sorted()
         }
-        guard record.reason.hasPrefix("移除 ") || record.reason.hasPrefix("批量管理 ") else { return nil }
+        guard record.reason.hasPrefix("Remove ") || record.reason.hasPrefix("Manage ") || record.reason.hasPrefix("\u{79FB}\u{9664} ") || record.reason.hasPrefix("\u{6279}\u{91CF}\u{7BA1}\u{7406} ") else { return nil }
         let ids = Set(record.files.compactMap { file -> Int? in
             let url = URL(fileURLWithPath: file.original).standardizedFileURL
             guard [paths.lua.standardizedFileURL, paths.disabled.standardizedFileURL].contains(url.deletingLastPathComponent()),
                   url.pathExtension == "lua" else { return nil }
             return TextUtil.validID(url.deletingPathExtension().lastPathComponent)
         })
-        guard !ids.isEmpty else { throw AppFailure("旧备份缺少游戏范围，无法安全地单独恢复 / Legacy backup has no game scope; cannot restore without affecting other games") }
+        guard !ids.isEmpty else { throw AppFailure("Legacy backup has no game scope; cannot restore without affecting other games") }
         return ids.sorted()
     }
 
@@ -243,24 +243,24 @@ public final class LibraryService {
         let journal = FileTransaction(backupRoot: paths.backups)
         let roots = [paths.steam, paths.macSteam, paths.lua, paths.data]
         guard let available = try restoreGameIDs(record) else {
-            guard appIDs == nil else { throw AppFailure("此备份不支持按游戏恢复 / This backup does not support per-game restore") }
+            guard appIDs == nil else { throw AppFailure("This backup does not support per-game restore") }
             let changes: [(URL, Data?)] = try journal.verifiedChanges(record, allowedRoots: roots).map { url, data in
                 if url == StatisticsConfiguration.url(paths).standardizedFileURL, let data {
                     return (url, try StatisticsConfiguration.disablingLegacySaveRedirection(in: data))
                 }
                 return (url, data)
             }
-            try journal.apply(changes, reason: "还原 \(record.reason)")
+            try journal.apply(changes, reason: "Restore \(record.reason)")
             return
         }
         let ids = appIDs ?? available
-        guard !ids.isEmpty, Set(ids).count == ids.count, Set(ids).isSubset(of: available) else { throw AppFailure("所选游戏不在备份范围内 / Selected games are outside the backup scope") }
+        guard !ids.isEmpty, Set(ids).count == ids.count, Set(ids).isSubset(of: available) else { throw AppFailure("Selected games are outside the backup scope") }
         let saved = try journal.verifiedChanges(record, allowedRoots: roots)
         guard let configEntry = saved.first(where: { $0.0 == paths.config.standardizedFileURL }) else {
-            throw AppFailure("备份缺少入库配置 / Backup has no library configuration")
+            throw AppFailure("Backup has no library configuration")
         }
         let old = try configEntry.1.map { bytes -> MacSteamConfig in
-            guard let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("备份配置编码无效 / Invalid backup configuration encoding") }
+            guard let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("Invalid backup configuration encoding") }
             return try MacSteamConfig.parse(text)
         } ?? MacSteamConfig()
         var (current, hash) = try configSnapshot()
@@ -277,11 +277,11 @@ public final class LibraryService {
         }
         let previousFamily = family(old), currentFamily = family(current)
         guard previousFamily.intersection(current.apps).isSubset(of: currentFamily) else {
-            throw AppFailure("备份内容与其他游戏冲突，未恢复 / Backup content conflicts with another game; nothing restored")
+            throw AppFailure("Backup content conflicts with another game; nothing restored")
         }
         for id in previousFamily.union(currentFamily) {
-            if let parent = old.parents[id], !previousFamily.contains(parent) { throw AppFailure("备份中的 DLC 归属冲突 / Backup DLC ownership conflict") }
-            if let parent = current.parents[id], !currentFamily.contains(parent) { throw AppFailure("该内容现属于其他游戏，未恢复 / Content now belongs to another game; nothing restored") }
+            if let parent = old.parents[id], !previousFamily.contains(parent) { throw AppFailure("Backup DLC ownership conflict") }
+            if let parent = current.parents[id], !currentFamily.contains(parent) { throw AppFailure("Content now belongs to another game; nothing restored") }
         }
         for id in ids { current.remove(id) }
         for id in old.apps where previousFamily.contains(id) {
@@ -308,7 +308,7 @@ public final class LibraryService {
         let enabled = ids.filter { current.topLevel.contains($0) }
         try applyLibraryChanges(changes, config: current, hash: hash, apps: enabled,
             removing: ids.filter { !enabled.contains($0) }, restoreScope: ids,
-            additionalExpectations: expectations, reason: "还原 \(record.reason)")
+            additionalExpectations: expectations, reason: "Restore \(record.reason)")
     }
 
     public func synchronizeManifestPins() throws {
@@ -325,6 +325,6 @@ public final class LibraryService {
         try config.validate()
         let data = Data(config.serialized().utf8)
         if data == (try? FileStore.read(paths.config)) { return }
-        try FileTransaction(backupRoot: paths.backups).apply([(paths.config, data)], reason: "同步已有 Lua 锁定与访问令牌", expectations: [paths.config: hash])
+        try FileTransaction(backupRoot: paths.backups).apply([(paths.config, data)], reason: "Sync existing Lua pins and access tokens", expectations: [paths.config: hash])
     }
 }

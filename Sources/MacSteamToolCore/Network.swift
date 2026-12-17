@@ -20,7 +20,7 @@ public actor SteamAPI {
         let root = try await HTTP.json(HTTP.url("https://store.steampowered.com/api/appdetails", query: ["appids": String(id), "l": language, "cc": "cn"]))
         guard let item = root[String(id)] as? [String: Any], item["success"] as? Bool == true,
               let data = item["data"] as? [String: Any], let name = data["name"] as? String else {
-            throw AppFailure("Steam 商店未返回 AppID \(id)，可能已下架或所在地区不可用 / Steam Store did not return AppID \(id); it may be delisted or unavailable in this region")
+            throw AppFailure("Steam Store did not return AppID \(id); it may be delisted or unavailable in this region")
         }
         let platforms = data["platforms"] as? [String: Bool] ?? [:]
         let game = GameMetadata(id: id, name: name, image: data["header_image"] as? String ?? "", description: (data["short_description"] as? String ?? "").replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression), mac: platforms["mac"] ?? false, windows: platforms["windows"] ?? false, dlc: data["dlc"] as? [Int] ?? [])
@@ -47,7 +47,7 @@ public actor SteamAPI {
 
     public func appInfo(_ id: Int) async throws -> AppInfo {
         let root = try await HTTP.json(HTTP.url("https://api.steamcmd.net/v1/info/\(id)"))
-        guard let data = root["data"] as? [String: Any], let app = data[String(id)] as? [String: Any] else { throw AppFailure("未取得 AppID / Could not retrieve depot data for AppID \(id) 的 depot 数据 / depot data") }
+        guard let data = root["data"] as? [String: Any], let app = data[String(id)] as? [String: Any] else { throw AppFailure("Could not retrieve depot data for AppID \(id)") }
         let info = AppInfo(id: id, dictionary: app)
         try FileStore.json(info, to: cache.appendingPathComponent("appinfo-\(id).json"))
         return info
@@ -132,12 +132,12 @@ public actor ContentService {
     public func refreshKeys(preferences: Preferences) async throws -> Int {
         let keysData = try await HTTP.get(HTTP.url(preferences.depotKeysURL), limit: 128 * 1024 * 1024)
         let keys = try parseKeys(keysData)
-        guard !keys.isEmpty else { throw AppFailure("密钥源为空或格式无效 / Key source is empty or malformed") }
+        guard !keys.isEmpty else { throw AppFailure("Key source is empty or malformed") }
         try FileStore.write(keysData, to: cache.appendingPathComponent("depotkeys.json"))
         return keys.count
     }
     private func parseKeys(_ data: Data) throws -> [Int: String] {
-        guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw AppFailure("密钥缓存格式无效 / Invalid key cache format") }
+        guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw AppFailure("Invalid key cache format") }
         var keys: [Int: String] = [:]
         for (id, value) in raw {
             if let n = TextUtil.validID(id), let key = value as? String, TextUtil.validKey(key) { keys[n] = key.lowercased() }
@@ -150,9 +150,9 @@ public actor ContentService {
     }
     public func generate(id: Int, includeDLC: Bool, preferences: Preferences, appInfo: (@Sendable (Int) async throws -> AppInfo)? = nil, appendingTo existing: URL? = nil, progress: @Sendable (String) async -> Void) async throws -> GenerationResult {
         let keyURL = cache.appendingPathComponent("depotkeys.json")
-        if !FileStore.fm.fileExists(atPath: keyURL.path) { await progress("正在获取 depot 密钥缓存…"); _ = try await refreshKeys(preferences: preferences) }
+        if !FileStore.fm.fileExists(atPath: keyURL.path) { await progress("Fetching depot key cache…"); _ = try await refreshKeys(preferences: preferences) }
         let keys = try parseKeys(FileStore.read(keyURL))
-        await progress("正在查询游戏和 depot…")
+        await progress("Fetching game and depot metadata…")
         let lookup = appInfo ?? { [api] in try await api.appInfo($0) }
         let main = try await lookup(id)
         var lua = "-- MacSteamTool / macSteam compatible\naddappid(\(id)) -- \(TextUtil.cleanLine(main.name))\n"
@@ -160,31 +160,31 @@ public actor ContentService {
         var count = 0; var warnings: [String] = []
         for depot in main.depots where includeDLC || (depot.dlc == nil && !main.dlc.contains(depot.id)) {
             if let key = keys[depot.id] { lua += "addappid(\(depot.id), 1, \"\(key)\")\n"; count += 1 }
-            else { warnings.append("Depot \(depot.id) 缺少密钥 / Missing key（\(depot.os)）") }
+            else { warnings.append("Depot \(depot.id) missing key (\(depot.os))") }
         }
         if includeDLC {
             for (i, dlcID) in main.dlc.enumerated() {
-                try Task.checkCancellation(); await progress("查询 DLC \(i + 1) / \(main.dlc.count)…")
+                try Task.checkCancellation(); await progress("Fetching DLC \(i + 1) / \(main.dlc.count)…")
                 do {
                     let dlc = try await lookup(dlcID)
                     let matched = dlc.depots.filter { keys[$0.id] != nil }
-                    if !dlc.depots.isEmpty && matched.isEmpty { warnings.append("DLC \(dlcID) 缺少全部 depot 密钥，已跳过 / No depot keys available; skipped"); continue }
+                    if !dlc.depots.isEmpty && matched.isEmpty { warnings.append("DLC \(dlcID) has no depot keys; skipped"); continue }
                     lua += "\naddappid(\(dlcID)) -- \(TextUtil.cleanLine(dlc.name))\n"
                     for depot in matched {
                         lua += "addappid(\(depot.id), 1, \"\(keys[depot.id]!)\")\n"; count += 1
                     }
                 } catch is CancellationError { throw CancellationError() }
-                catch { warnings.append("DLC \(dlcID)：\(error.localizedDescription)") }
+                catch { warnings.append("DLC \(dlcID): \(error.localizedDescription)") }
             }
         }
-        guard count > 0 || main.depots.isEmpty else { throw AppFailure("该游戏没有可用 depot 密钥；无法生成可下载的清单 / No depot keys available; cannot generate a downloadable manifest") }
+        guard count > 0 || main.depots.isEmpty else { throw AppFailure("No depot keys available; cannot generate a downloadable manifest") }
         try Task.checkCancellation()
         let previous = try existing.map { try FileStore.text($0) }
         if let previous { lua = previous + "\n-- Additional depot and DLC data\n" + lua }
         return GenerationResult(lua: lua, warnings: warnings, depots: count)
     }
     public func fetchManifest(depot: Int, manifest: String, template: String, fallbacks: Bool = true, probe: Bool = false) async throws -> Data {
-        guard TextUtil.validID(String(depot)) != nil, UInt64(manifest) != nil else { throw AppFailure("无效的 DepotID / ManifestID") }
+        guard TextUtil.validID(String(depot)) != nil, UInt64(manifest) != nil else { throw AppFailure("Invalid DepotID / ManifestID") }
         var providers = [template]
         if fallbacks {
             for source in DownloadSources.manifestTemplates where !providers.contains(source) { providers.append(source) }
@@ -193,7 +193,7 @@ public actor ContentService {
         for provider in providers {
             try Task.checkCancellation()
             let name = URL(string: provider)?.host ?? "Manifest source"
-            if fallbacks, let until = providerCooldown[provider], until > Date() { errors.append("\(name): 暂时冷却"); continue }
+            if fallbacks, let until = providerCooldown[provider], until > Date() { errors.append("\(name): temporarily cooling down"); continue }
             do {
                 let result = try await fetchFromProvider(depot: depot, manifest: manifest, template: provider)
                 if !probe { providerCooldown.removeValue(forKey: provider) }; return result
@@ -203,7 +203,7 @@ public actor ContentService {
                 errors.append("\(name): \(error.localizedDescription)")
             }
         }
-        throw AppFailure("Manifest 获取失败 / Manifest retrieval failed：\n" + errors.joined(separator: "\n"))
+        throw AppFailure("Manifest retrieval failed:\n" + errors.joined(separator: "\n"))
     }
     private func fetchFromProvider(depot: Int, manifest: String, template: String) async throws -> Data {
         let codeURL = template.replacingOccurrences(of: "{depot}", with: String(depot)).replacingOccurrences(of: "{manifest}", with: manifest)
@@ -212,7 +212,7 @@ public actor ContentService {
         if data.prefix(4) != SteamManifest.magic, let text = String(data: data, encoding: .utf8) {
             var code = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let value = object["manifest_request_code"] ?? object["content"] { code = String(describing: value) }
-            guard let numeric = UInt64(code), numeric > 0 else { throw AppFailure("清单服务没有返回有效 request code / Manifest service returned no valid request code") }
+            guard let numeric = UInt64(code), numeric > 0 else { throw AppFailure("Manifest service returned no valid request code") }
             var errors: [String] = []
             let hosts = (preferredCDN.map { [$0] } ?? []) + ["steampipe.akamaized.net"] + (await contentServers())
             for host in hosts {
@@ -233,12 +233,12 @@ public actor ContentService {
         var data = input
         if data.prefix(2) == Data([0x50, 0x4b]) {
             let archive = try Archive(data: data, accessMode: .read)
-            guard let entry = archive.first(where: { $0.type == .file }), entry.uncompressedSize < 64 * 1024 * 1024 else { throw AppFailure("manifest 压缩包无有效文件 / Manifest archive contains no valid file") }
+            guard let entry = archive.first(where: { $0.type == .file }), entry.uncompressedSize < 64 * 1024 * 1024 else { throw AppFailure("Manifest archive contains no valid file") }
             var decoded = Data()
             let checksum = try archive.extract(entry) { part in
-                guard decoded.count + part.count <= 64 * 1024 * 1024 else { throw AppFailure("manifest 超过大小限制 / Manifest exceeds the size limit") }; decoded.append(part)
+                guard decoded.count + part.count <= 64 * 1024 * 1024 else { throw AppFailure("Manifest exceeds the size limit") }; decoded.append(part)
             }
-            guard checksum == entry.checksum else { throw AppFailure("manifest CRC 校验失败 / Manifest CRC mismatch") }; data = decoded
+            guard checksum == entry.checksum else { throw AppFailure("Manifest CRC mismatch") }; data = decoded
         }
         try SteamManifest.validate(data, depot: depot, manifest: manifest)
         return data

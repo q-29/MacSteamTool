@@ -20,7 +20,7 @@ import Testing
         }
         await setup.repair()
         #expect(!setup.ready && !setup.busy && setup.checked && probes == 0)
-        #expect(setup.message.contains("取消"))
+        #expect(setup.message.contains("cancelled"))
         authorized = true; await setup.repair()
         #expect(!setup.ready && !setup.busy && probes == 1)
         #expect(setup.detail.contains("Permission denied"))

@@ -4,7 +4,7 @@ import Foundation
 /// Only Apps comments change; all IDs, keys, settings and other bytes are retained.
 public enum PresenceNames {
     public static func edit(_ bytes: Data, names: [Int: String]) throws -> Data {
-        guard bytes.count <= 8 * 1024 * 1024, let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("广播名称配置无效 / Invalid presence name configuration") }
+        guard bytes.count <= 8 * 1024 * 1024, let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("Invalid presence name configuration") }
         let config = try MacSteamConfig.parse(text)
         let baseApps = Set(config.topLevel)
         var section = ""
@@ -31,7 +31,7 @@ public enum PresenceNames {
         let names = metadata.filter { $0.key == $0.value.id && (runtime.presence == .automatic || runtime.presenceApps[String($0.key)] != nil) }.mapValues(\.name)
         let after = try edit(before, names: names)
         guard before != after else { return false }
-        try FileTransaction(backupRoot: paths.backups).apply([(paths.config, after)], reason: "同步游戏广播名称 / Localize game presence names", expectations: [paths.config: FileStore.hash(before)])
+        try FileTransaction(backupRoot: paths.backups).apply([(paths.config, after)], reason: "Localize game presence names", expectations: [paths.config: FileStore.hash(before)])
         return true
     }
 }

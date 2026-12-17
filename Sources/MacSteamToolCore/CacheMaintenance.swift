@@ -6,14 +6,14 @@ public enum CacheMaintenance {
     public struct Summary: Sendable { public let bytes: Int64; public let entries: Int }
     private static func targets(paths: AppPaths) throws -> [URL] {
         let cache = paths.cache.standardizedFileURL
-        guard cache.resolvingSymlinksInPath().standardizedFileURL == cache else { throw AppFailure("缓存目录不能是符号链接 / Cache directory cannot be a symbolic link") }
+        guard cache.resolvingSymlinksInPath().standardizedFileURL == cache else { throw AppFailure("Cache directory cannot be a symbolic link") }
         let cloudFolder = try StatisticsConfiguration.legacySaveFolder(paths: paths) ?? ""
         let protected = [paths.steam, paths.macSteam, paths.notProton, paths.lua, paths.backups] + (cloudFolder.hasPrefix("/") ? [URL(fileURLWithPath: cloudFolder)] : [])
         return try disposable.compactMap { name in
             let target = cache.appendingPathComponent(name)
             guard FileStore.fm.fileExists(atPath: target.path) else { return nil }
             guard target.resolvingSymlinksInPath().standardizedFileURL == target.standardizedFileURL,
-                  !protected.contains(where: { let path = $0.resolvingSymlinksInPath().standardizedFileURL.path; return path == target.path || path.hasPrefix(target.path + "/") || target.path.hasPrefix(path + "/") }) else { throw AppFailure("缓存路径与游戏或配置目录重叠，未清理 / Cache overlaps a game or configuration folder; nothing cleared") }
+                  !protected.contains(where: { let path = $0.resolvingSymlinksInPath().standardizedFileURL.path; return path == target.path || path.hasPrefix(target.path + "/") || target.path.hasPrefix(path + "/") }) else { throw AppFailure("Cache overlaps a game or configuration folder; nothing cleared") }
             return target
         }
     }

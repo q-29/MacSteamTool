@@ -27,14 +27,14 @@ public struct MacSteamConfig: Sendable {
                     let v = t.split(separator: ":", maxSplits: 1).last?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
                     c.hideWhatsNew = ["yes", "true", "1"].contains(v)
                 } else if !["Apps", "PackageIds", "DepotKeys", "FluentManifestPins", "FluentAccessTokens"].contains(section) { unknownBlock.append(line) }
-                else if t != section + ":" { throw AppFailure("不支持内联 YAML / Inline YAML is unsupported：\(section)。请先在 macSteam Config 中保存配置 / Save the configuration in macSteam Config first") }
+                else if t != section + ":" { throw AppFailure("Inline YAML is unsupported: \(section). Save the configuration in macSteam Config first") }
                 continue
             }
             if !["Apps", "PackageIds", "DepotKeys", "HideWhatsNew", "FluentManifestPins", "FluentAccessTokens"].contains(section) { unknownBlock.append(line); continue }
             if t.isEmpty || t.hasPrefix("#") { continue }
             if section == "Apps" || section == "PackageIds" {
                 guard let m = TextUtil.matches(#"^  -\s+(\d+)(?:\s*#\s*(.*))?\s*$"#, line).first,
-                      let id = TextUtil.validID(m[1]) else { throw AppFailure("配置格式异常 / Invalid configuration format：\(section)；为避免丢失数据，已取消写入 / Write cancelled to preserve existing data") }
+                      let id = TextUtil.validID(m[1]) else { throw AppFailure("Invalid configuration format: \(section); write cancelled to preserve existing data") }
                 if section == "PackageIds" { if !c.packages.contains(id) { c.packages.append(id) }; continue }
                 if !c.apps.contains(id) { c.apps.append(id) }
                 if let p = TextUtil.matches(#"@(\d+)"#, m[2]).first, let parent = TextUtil.validID(p[1]) { c.parents[id] = parent }
@@ -42,19 +42,19 @@ public struct MacSteamConfig: Sendable {
             } else if section == "FluentAccessTokens" {
                 guard let m = TextUtil.matches(#"^  (\d+):\s*(\d+)\s*(?:#.*)?$"#, line).first,
                       let id = TextUtil.validID(m[1]), let token = UInt64(m[2]), token > 0,
-                      c.accessTokens[id] == nil, c.accessTokens.count < 4096 else { throw AppFailure("访问令牌配置无效或重复 / Invalid or duplicate access token configuration") }
+                      c.accessTokens[id] == nil, c.accessTokens.count < 4096 else { throw AppFailure("Invalid or duplicate access token configuration") }
                 c.accessTokens[id] = String(token)
             } else if section == "FluentManifestPins" {
                 if let m = TextUtil.matches(#"^  (\d+):\s*$"#, line).first, let id = TextUtil.validID(m[1]) { owner = id }
                 else if let owner, let m = TextUtil.matches(#"^    (\d+):\s*(\d+)\s*(?:#.*)?$"#, line).first,
                         let id = TextUtil.validID(m[1]), let gid = UInt64(m[2]), gid > 0, c.manifestPins[owner]?[id] == nil {
                     c.manifestPins[owner, default: [:]][id] = String(gid)
-                } else { throw AppFailure("无法解析 FluentManifestPins；未覆盖现有版本锁定 / Cannot parse FluentManifestPins; existing pins preserved") }
+                } else { throw AppFailure("Cannot parse FluentManifestPins; existing pins preserved") }
             } else if section == "DepotKeys" {
                 if let m = TextUtil.matches(#"^  (\d+):\s*$"#, line).first, let id = TextUtil.validID(m[1]) { owner = id; c.keys[id] = c.keys[id] ?? [:] }
                 else if let owner, let m = TextUtil.matches(#"^    (\d+):\s*['"]?([0-9a-fA-F]{64})['"]?\s*(?:#.*)?$"#, line).first,
                         let id = TextUtil.validID(m[1]) { c.keys[owner, default: [:]][id] = m[2].lowercased() }
-                else { throw AppFailure("无法解析 DepotKeys；为避免覆盖现有密钥，已取消写入 / Cannot parse DepotKeys; write cancelled to preserve existing keys") }
+                else { throw AppFailure("Cannot parse DepotKeys; write cancelled to preserve existing keys") }
             }
         }
         if !unknownBlock.isEmpty { c.unknown.append(unknownBlock.joined(separator: "\n")) }
@@ -68,7 +68,7 @@ public struct MacSteamConfig: Sendable {
             accessTokens[id] = document.tokens[id].flatMap { UInt64($0).flatMap { $0 > 0 ? String($0) : nil } }
             if !apps.contains(id) { apps.append(id) }
             if id != main {
-                if let p = parents[id], p != main { throw AppFailure("DLC \(id) 已属于 / already belongs to \(p)，请先解决配置冲突 / Resolve the configuration conflict first") }
+                if let p = parents[id], p != main { throw AppFailure("DLC \(id) already belongs to \(p); resolve the configuration conflict first") }
                 parents[id] = main
             }
         }
@@ -80,7 +80,7 @@ public struct MacSteamConfig: Sendable {
         if let name, !name.isEmpty { names[main] = name }
         var pins: [Int: String] = [:]
         for pin in document.pins where pin.active {
-            guard let gid = UInt64(pin.manifest), gid > 0, pins[pin.depot] == nil else { throw AppFailure("重复或无效的 Manifest 版本声明 / Duplicate or invalid manifest version declaration") }
+            guard let gid = UInt64(pin.manifest), gid > 0, pins[pin.depot] == nil else { throw AppFailure("Duplicate or invalid manifest version declaration") }
             pins[pin.depot] = String(gid)
         }
         manifestPins[main] = pins.isEmpty ? nil : pins
@@ -98,9 +98,9 @@ public struct MacSteamConfig: Sendable {
     }
     public func validate() throws {
         try validatePins()
-        guard accessTokens.count <= 4096, accessTokens.allSatisfy({ TextUtil.validID(String($0.key)) != nil && (UInt64($0.value) ?? 0) > 0 }) else { throw AppFailure("访问令牌无效或超过限制 / Invalid access tokens or too many entries") }
+        guard accessTokens.count <= 4096, accessTokens.allSatisfy({ TextUtil.validID(String($0.key)) != nil && (UInt64($0.value) ?? 0) > 0 }) else { throw AppFailure("Invalid access tokens or too many entries") }
         guard keys.count <= 256, keys.values.allSatisfy({ $0.count <= 64 }) else {
-            throw AppFailure("超出 macSteam 0.8.2 内核容量（256 个密钥组，每组 64 个 depot）；未写入 / macSteam 0.8.2 limit exceeded: 256 key groups, 64 depots each; nothing written")
+            throw AppFailure("macSteam 0.8.2 limit exceeded: 256 key groups, 64 depots each; nothing written")
         }
     }
     private func validatePins() throws {
@@ -108,7 +108,7 @@ public struct MacSteamConfig: Sendable {
         for pins in manifestPins.values {
             for (depot, gid) in pins {
                 guard TextUtil.validID(String(depot)) != nil, let value = UInt64(gid), value > 0, depots.insert(depot).inserted, depots.count <= 4096 else {
-                    throw AppFailure("Manifest 锁定有重复 Depot、无效版本或超过 4096 项；未写入 / Manifest pins contain duplicates, invalid versions or over 4096 entries; nothing written")
+                    throw AppFailure("Manifest pins contain duplicates, invalid versions or over 4096 entries; nothing written")
                 }
             }
         }

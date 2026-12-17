@@ -16,7 +16,7 @@ extension ToolPackage {
             let url = "https://github.com/\(repository)/releases/download/\(tag)/\(name)"
             asset = try ReleaseAsset(repository: repository, tag: tag, name: name, url: previous?.source ?? url,
                 digest: "sha256:" + (previous?.archiveSHA256 ?? "300186c34f49a9ea75b33ce2af299267cc1dad0225cf45e81a229578d4e11c85"))
-            warning = "无法查询最新版本，使用已校验版本 \(tag) / Using verified version \(tag)"
+            warning = "Using verified version \(tag)"
         }
         try await store(asset, provider: provider, version: asset.tag, to: destination, mirror: mirror) { url, output in
             try await ReleaseAssets.download(url, sha256: asset.sha256, to: output)

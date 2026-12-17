@@ -5,7 +5,7 @@ import Foundation
 public enum TranslationRuntime {
     public static func requireCores(_ paths: AppPaths) throws {
         guard RuntimeStatus.read(paths).bothInjected else {
-            throw AppFailure("游戏环境仍在自动准备，请稍后重试 / The gaming environment is still being prepared; retry shortly")
+            throw AppFailure("The gaming environment is still being prepared; retry shortly")
         }
     }
     /// Reuse the runner belonging to this CrossOver build, including externally
@@ -26,16 +26,16 @@ public enum TranslationRuntime {
     public static func installCrossOver(paths: AppPaths, crossOver: URL, application: URL,
                                        progress: @escaping @Sendable (String) async -> Void = { _ in }) async throws {
         try requireCores(paths)
-        guard !SteamProcesses.isRunning else { throw AppFailure("请先退出 Steam / Quit Steam first") }
+        guard !SteamProcesses.isRunning else { throw AppFailure("Quit Steam first") }
         guard FileStore.fm.isExecutableFile(atPath: crossOver.appendingPathComponent("Contents/SharedSupport/CrossOver/bin/wine").path) else {
-            throw AppFailure("请选择用户已购买并激活的 CrossOver.app / Choose your purchased and activated CrossOver.app")
+            throw AppFailure("Choose your purchased and activated CrossOver.app")
         }
         let version = RuntimeStatus.read(paths).notProtonVersion
         guard version == ManagedRuntimeComponents.versions["notproton"] else {
-            throw AppFailure("此 CrossOver 适配器需要 NotProton 1.2.3；已保留当前内核和运行器 / This adapter requires NotProton 1.2.3; current cores and runners were preserved")
+            throw AppFailure("This CrossOver adapter requires NotProton 1.2.3; current cores and runners were preserved")
         }
-        guard await OneClickSetup.rosettaAvailable() else { throw AppFailure("请先安装 Rosetta 2 / Install Rosetta 2 first") }
-        await progress("准备 CrossOver 桥接组件 / Preparing CrossOver integration components…")
+        guard await OneClickSetup.rosettaAvailable() else { throw AppFailure("Install Rosetta 2 first") }
+        await progress("Preparing CrossOver integration components…")
         // These bridges and launchers are compiled by MacSteamTool from maintained
         // sources. Runtime preparation never downloads an upstream manager.
         let component = try ManagedRuntimeComponents.prepareCrossOver(paths: paths, application: application)
@@ -43,8 +43,8 @@ public enum TranslationRuntime {
             managedVersion: component.version, application: application, status: progress)
         _ = try await RuntimeInstaller.run(paths: paths, kernel: "notproton.dylib", application: application, status: progress)
         guard !(try SteamCompatibility.tools(paths: paths)).filter({ $0.id == "notproton" || $0.id.hasPrefix("notproton-") }).isEmpty else {
-            throw AppFailure("CrossOver 运行器未注册，请查看安装备份 / CrossOver runner not registered; review installation backups")
+            throw AppFailure("CrossOver runner not registered; review installation backups")
         }
-        await progress("CrossOver 已添加，可在各游戏的兼容性设置中选择 / CrossOver added; select it in each game's compatibility settings")
+        await progress("CrossOver added; select it in each game's compatibility settings")
     }
 }

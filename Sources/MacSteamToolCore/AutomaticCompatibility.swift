@@ -33,9 +33,9 @@ public enum AutomaticCompatibility {
         let url = file(paths)
         guard FileStore.fm.fileExists(atPath: url.path) else { return (State(), "missing") }
         let bytes = try FileStore.read(url)
-        guard bytes.count <= 8 * 1024 * 1024 else { throw AppFailure("自动运行器队列过大 / Automatic runtime queue is too large") }
+        guard bytes.count <= 8 * 1024 * 1024 else { throw AppFailure("Automatic runtime queue is too large") }
         let state = try JSONDecoder().decode(State.self, from: bytes)
-        guard state.jobs.count <= 10000, state.jobs.keys.allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("自动运行器队列无效 / Invalid automatic runtime queue") }
+        guard state.jobs.count <= 10000, state.jobs.keys.allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("Invalid automatic runtime queue") }
         return (state, FileStore.hash(bytes))
     }
     public static func state(paths: AppPaths) throws -> State { try snapshot(paths).0 }
@@ -127,7 +127,7 @@ public enum AutomaticCompatibility {
                     do {
                         let info = try await fetch(id)
                         try Task.checkCancellation()
-                        guard info.id == id else { throw AppFailure("运行平台资料 AppID 不匹配 / Platform metadata AppID mismatch") }
+                        guard info.id == id else { throw AppFailure("Platform metadata AppID mismatch") }
                         job.decision = assess(info: info, available: Set((config.keys[id] ?? [:]).keys))
                     } catch is CancellationError { throw CancellationError() }
                     catch { job.decision = .unknown }
@@ -141,7 +141,7 @@ public enum AutomaticCompatibility {
             let (fresh, _) = try configSnapshot(paths)
             if fresh.topLevel.contains(id) != config.topLevel.contains(id) || signature(fresh, id) != signature(config, id) { continue }
             if before != next {
-                try FileTransaction(backupRoot: backupRoot(paths)).apply([(file(paths), try encoded(next))], reason: "自动运行平台检查 \(id)", expectations: [file(paths): hash])
+                try FileTransaction(backupRoot: backupRoot(paths)).apply([(file(paths), try encoded(next))], reason: "Automatic runtime platform check for \(id)", expectations: [file(paths): hash])
             }
         }
         let (before, hash) = try snapshot(paths); var next = before
@@ -165,9 +165,9 @@ public enum AutomaticCompatibility {
             var changes: [(URL, Data?)] = [(file(paths), try encoded(next))]
             if edited != original { changes.append((steamFile, edited)) }
             let editsSteam = edited != original
-            try FileTransaction(backupRoot: backupRoot(paths)).apply(changes, reason: "自动应用游戏兼容层 \(report.applied.map(String.init).joined(separator: ","))",
+            try FileTransaction(backupRoot: backupRoot(paths)).apply(changes, reason: "Automatic compatibility layer application: \(report.applied.map(String.init).joined(separator: ","))",
                 expectations: [file(paths): hash, paths.config: FileStore.hash(configBytes), steamFile: FileStore.hash(original)], validate: {
-                    if editsSteam && steamRunning() { throw AppFailure("Steam 已启动，自动运行器设置保留到下次退出 / Steam started; runtime changes remain queued until it exits") }
+                    if editsSteam && steamRunning() { throw AppFailure("Steam started; runtime changes remain queued until it exits") }
                 })
         }
         return report

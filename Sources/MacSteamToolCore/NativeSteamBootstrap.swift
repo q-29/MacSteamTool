@@ -16,10 +16,10 @@ public enum NativeSteamBootstrap {
     public static func validate(_ app: URL) async throws {
         let info = try PropertyListSerialization.propertyList(from: FileStore.read(app.appendingPathComponent("Contents/Info.plist")), format: nil) as? [String: Any]
         guard info?["CFBundleIdentifier"] as? String == bundleIdentifier,
-              FileStore.fm.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/steam_osx").path) else { throw AppFailure("下载中缺少原生 Steam / Native Steam missing from download") }
+              FileStore.fm.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/steam_osx").path) else { throw AppFailure("Native Steam missing from download") }
         let valveSignature = #"anchor apple generic and identifier "com.valvesoftware.steam" and certificate leaf[subject.OU] = "MXGJJ98X76""#
         let (status, _) = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/codesign"), ["--verify", "--deep", "--strict", "-R=" + valveSignature, app.path])
-        guard status == 0 else { throw AppFailure("Steam 的 Valve 签名校验失败 / Steam Valve signature verification failed") }
+        guard status == 0 else { throw AppFailure("Steam Valve signature verification failed") }
         try OfficialRuntimeUpdates.validateLinks(app)
     }
     public static func prepare(cache: URL, archive: URL? = nil) async throws -> URL {
@@ -35,12 +35,12 @@ public enum NativeSteamBootstrap {
             let session = URLSession(configuration: config); defer { session.invalidateAndCancel() }
             let (temporary, response) = try await session.download(from: download)
             guard (response as? HTTPURLResponse)?.statusCode == 200, response.url?.scheme == "https",
-                  response.url?.host == download.host, ((try? temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? Int.max) < 64 * 1024 * 1024 else { throw AppFailure("Steam 下载失败 / Steam download failed") }
+                  response.url?.host == download.host, ((try? temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? Int.max) < 64 * 1024 * 1024 else { throw AppFailure("Steam download failed") }
             dmg = stage.appendingPathComponent("steam.dmg"); try FileStore.fm.moveItem(at: temporary, to: dmg)
         }
         let mount = stage.appendingPathComponent("mount"); try FileStore.mkdir(mount)
         let (status, detail) = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/hdiutil"), ["attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount.path, dmg.path])
-        guard status == 0 else { throw AppFailure("无法挂载 Steam 安装包 / Cannot mount Steam installer: \(detail.suffix(1000))") }
+        guard status == 0 else { throw AppFailure("Cannot mount Steam installer: \(detail.suffix(1000))") }
         let candidate = stage.appendingPathComponent("Steam.app")
         do {
             try await validate(mount.appendingPathComponent("Steam.app"))
@@ -49,7 +49,7 @@ public enum NativeSteamBootstrap {
             _ = try? await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/hdiutil"), ["detach", mount.path]); throw error
         }
         let (detached, _) = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/hdiutil"), ["detach", mount.path])
-        guard detached == 0 else { throw AppFailure("Steam 安装镜像未能卸载 / Could not detach Steam installer") }
+        guard detached == 0 else { throw AppFailure("Could not detach Steam installer") }
         if FileStore.fm.fileExists(atPath: app.path) { try FileStore.fm.moveItem(at: app, to: cache.appendingPathComponent("previous-\(UUID().uuidString).app")) }
         try FileStore.fm.moveItem(at: candidate, to: app); return app
     }

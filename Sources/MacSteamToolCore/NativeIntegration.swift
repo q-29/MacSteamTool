@@ -5,10 +5,10 @@ import Foundation
 public enum NativeIntegration {
     public static func needsPreparation(paths: AppPaths, application: URL) throws -> Bool {
         let p = OneClickSetup.resolveSteamPath(paths), fm = FileStore.fm
-        guard !RuntimeInstaller.backups(p).contains(where: \.interrupted) else { throw AppFailure("上次准备被中断，请先在诊断与恢复中恢复记录 / Previous preparation was interrupted; recover it in Diagnostics and recovery first") }
+        guard !RuntimeInstaller.backups(p).contains(where: \.interrupted) else { throw AppFailure("Previous preparation was interrupted; recover it in Diagnostics and recovery first") }
         guard fm.fileExists(atPath: p.steamApp.path) else { return true }
         let info = try PropertyListSerialization.propertyList(from: FileStore.read(p.steamApp.appendingPathComponent("Contents/Info.plist")), format: nil) as? [String: Any]
-        guard info?["CFBundleIdentifier"] as? String == "com.valvesoftware.steam" else { throw AppFailure("所选应用不是原生 Steam / Selected application is not native Steam") }
+        guard info?["CFBundleIdentifier"] as? String == "com.valvesoftware.steam" else { throw AppFailure("Selected application is not native Steam") }
         let env = info?["LSEnvironment"] as? [String: String] ?? [:]
         let inserts = Set((env["DYLD_INSERT_LIBRARIES"] ?? "").split(separator: ":").map(String.init))
         func matches(_ source: URL, _ destination: URL) throws -> Bool {
@@ -24,13 +24,13 @@ public enum NativeIntegration {
             let library = p.steamApp.appendingPathComponent("Contents/MacOS/\(provider).dylib")
             let present = inserts.contains(library.path) && fm.fileExists(atPath: library.path)
             if OneClickSetup.preserveNewer(installed: installed, candidate: version) {
-                guard present else { throw AppFailure("现有组件版本较新且接入不完整，请更新 MacSteamTool 后重试 / A newer component has an incomplete integration; update MacSteamTool and retry") }
+                guard present else { throw AppFailure("A newer component has an incomplete integration; update MacSteamTool and retry") }
                 continue
             }
             let root = application.appendingPathComponent("Contents/Resources/RuntimeComponents/\(provider)/\(version)")
             var component = try FileStore.decode(ManagedRuntimeComponent.self, at: root.appendingPathComponent("component.json"))
             component.root = root
-            guard component.provider == provider, component.version == version else { throw AppFailure("应用组件版本不一致，请重新安装 MacSteamTool / Bundled component identity mismatch; reinstall MacSteamTool") }
+            guard component.provider == provider, component.version == version else { throw AppFailure("Bundled component identity mismatch; reinstall MacSteamTool") }
             try ManagedRuntimeComponents.validate(component)
             if provider == "macsteam" { macSteamResources = component.resources }
             let source = provider == "macsteam" ? component.resources.appendingPathComponent("macsteam.dylib") : application.appendingPathComponent("Contents/Resources/Helpers/NotProtonRepair/notproton.dylib")

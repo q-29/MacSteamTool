@@ -22,7 +22,7 @@ public enum HTTP {
         return URLSession(configuration: cfg, delegate: SourceRedirects(), delegateQueue: nil)
     }()
     public static func get(_ url: URL, limit: Int = 64 * 1024 * 1024, headers: [String: String] = [:], timeout: TimeInterval = 25, cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy) async throws -> Data {
-        guard url.scheme == "https" else { throw AppFailure("数据源必须使用 HTTPS / Data source must use HTTPS") }
+        guard url.scheme == "https" else { throw AppFailure("Data source must use HTTPS") }
         var request = URLRequest(url: url, cachePolicy: cachePolicy, timeoutInterval: timeout)
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         return try await send(request, limit: limit)
@@ -44,18 +44,18 @@ public enum HTTP {
             let retry = http?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init).map { min(30, max(1, $0)) }
             throw HTTPStatusFailure(status: http?.statusCode ?? 0, retryAfter: retry)
         }
-        guard response.url?.scheme == "https" else { throw AppFailure("数据源重定向到了不安全连接 / Data source redirected to an insecure connection") }
+        guard response.url?.scheme == "https" else { throw AppFailure("Data source redirected to an insecure connection") }
         let size = (try FileStore.fm.attributesOfItem(atPath: temp.path)[.size] as? NSNumber)?.intValue ?? 0
-        guard size <= limit else { throw AppFailure("下载超过限制 / Download exceeds \(limit / 1024 / 1024) MB") }
+        guard size <= limit else { throw AppFailure("Download exceeds \(limit / 1024 / 1024) MB") }
         return try Data(contentsOf: temp)
     }
     public static func json(_ url: URL) async throws -> [String: Any] {
-        guard let dict = try JSONSerialization.jsonObject(with: await get(url)) as? [String: Any] else { throw AppFailure("服务器未返回有效 JSON / Server did not return valid JSON") }; return dict
+        guard let dict = try JSONSerialization.jsonObject(with: await get(url)) as? [String: Any] else { throw AppFailure("Server did not return valid JSON") }; return dict
     }
     public static func url(_ base: String, query: [String: String] = [:]) throws -> URL {
-        guard var c = URLComponents(string: base) else { throw AppFailure("无效的 URL / Invalid URL") }
+        guard var c = URLComponents(string: base) else { throw AppFailure("Invalid URL") }
         if !query.isEmpty { c.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
-        guard let url = c.url else { throw AppFailure("无效的 URL / Invalid URL") }; return url
+        guard let url = c.url else { throw AppFailure("Invalid URL") }; return url
     }
 }
 

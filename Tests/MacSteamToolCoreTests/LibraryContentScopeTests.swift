@@ -128,23 +128,23 @@ import Testing
     }
     @Test func missingLanguageOrMalformedManifestCannotPass() async throws {
         let language = try await resolve(info(depots: ["481": depot(), "482": depot(language: "japanese")]), keys: [481: key, 482: key])
-        #expect(!language.complete); #expect(language.warnings.contains { $0.contains("语言") })
+        #expect(!language.complete); #expect(language.warnings.contains { $0.contains("language") })
         let manifest = try await resolve(info(depots: ["481": depot(), "482": depot(manifests: ["public": ["gid": "invalid"]])]), keys: [481: key, 482: key])
-        #expect(!manifest.complete); #expect(manifest.warnings.contains { $0.contains("清单无效") })
+        #expect(!manifest.complete); #expect(manifest.warnings.contains { $0.contains("manifest is invalid") })
     }
     @Test func forcingWindowsCannotTreatMacOnlyCommonFilesAsWindowsBuild() async throws {
         let result = try await resolve(info(os: "macos", depots: ["481": depot()]), keys: [481: key], context: .init(platform: .windows))
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("运行平台") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("runtime platform") })
     }
     @Test func absentBranchEvidenceIsNotAssumedToBePlaceholder() async throws {
         let game = AppInfo(id: 480, dictionary: ["common": ["oslist": "windows"], "depots": ["481": depot(), "482": depot(manifests: [:])]])
         let result = try await resolve(game, keys: [481: key])
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("482") && $0.contains("无法核实") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("482") && $0.contains("unverified") })
     }
     @Test func encryptedSelectedBranchIsNotSilentlySkipped() async throws {
         let game = info(depots: ["481": depot(manifests: ["beta": ["gid": "567"]]), "482": ["encryptedmanifests": ["beta": ["encrypted_gid": "ciphertext"]]]])
         let result = try await resolve(game, keys: [481: key, 482: key], context: .init(platform: .windows, branch: "beta"))
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("受限") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("restricted") })
     }
     @Test func sharedDepotsResolveSourceAndInheritRestrictions() async throws {
         let game = info(depots: ["481": depot("windows"), "482": ["depotfromapp": "460"], "483": ["depotfromapp": "460"]])
@@ -157,13 +157,13 @@ import Testing
     @Test func missingSharedSourceCannotBeCalledCompleteEvenWithKey() async throws {
         let game = info(depots: ["481": depot(), "482": ["depotfromapp": "460"]])
         let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: false, appInfo: { id in if id == 460 { throw AppFailure("Offline") }; return game }, cachedKeys: { [481: key, 482: key] }, refreshKeys: { [:] }, remote: { [ImportFile(name: "480.lua", data: Data("addappid(480)".utf8))] })
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("482") && $0.contains("无法核实") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("482") && $0.contains("unverified") })
     }
     @Test func sharedSourceCycleDoesNotLoopOrPass() async throws {
         let game = info(depots: ["481": depot(), "482": ["depotfromapp": "460"]])
         let source = info(460, depots: ["482": ["depotfromapp": "480"]])
         let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: false, appInfo: { $0 == 480 ? game : source }, cachedKeys: { [481: key, 482: key] }, refreshKeys: { [:] }, remote: { [ImportFile(name: "480.lua", data: Data("addappid(480)".utf8))] })
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("循环") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("cycle") })
     }
     @Test func unselectedDLCCannotBlockBaseButSelectedDLCStillCan() async throws {
         let main = info(depots: ["481": depot()], dlc: [490])

@@ -98,7 +98,7 @@ public struct RuntimeEvidence: Sendable {
 public struct WineLaunch {
     /// Convert a host path for tools running inside the selected Wine prefix.
     public static func windowsPath(_ path: String) throws -> String {
-        guard path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0") else { throw AppFailure("请选择有效的本地绝对路径 / Select a valid absolute local path") }
+        guard path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0") else { throw AppFailure("Select a valid absolute local path") }
         return "Z:" + URL(fileURLWithPath: path).resolvingSymlinksInPath().path.replacingOccurrences(of: "/", with: "\\")
     }
     public var executable: URL
@@ -106,7 +106,7 @@ public struct WineLaunch {
     public var environment: [String: String]
     public var prefix: URL
     public static func prepare(appID: Int, command: String, paths: AppPaths) throws -> Self {
-        guard let prefix = SteamLibrary.prefixes(paths).first(where: { $0.id == appID })?.url else { throw AppFailure("此游戏尚未初始化运行环境，请先通过原生 Steam 启动一次 / First launch this game through native Steam to initialize its environment") }
+        guard let prefix = SteamLibrary.prefixes(paths).first(where: { $0.id == appID })?.url else { throw AppFailure("First launch this game through native Steam to initialize its environment") }
         return try prepare(appID: appID, command: command, prefix: prefix, paths: paths)
     }
     /// Container tools must target the selected container, even when Steam is
@@ -114,7 +114,7 @@ public struct WineLaunch {
     public static func prepare(appID: Int, command: String, prefix: URL, paths: AppPaths, buildRecord: [String]? = nil) throws -> Self {
         let root = prefix.deletingLastPathComponent()
         if root.lastPathComponent == LocalWine.prefixDirectory {
-            guard let wine = LocalWine.registered(paths) else { throw AppFailure("请在使用指南中重新选择本机 Wine / Reselect local Wine in the setup guide.") }
+            guard let wine = LocalWine.registered(paths) else { throw AppFailure("Reselect local Wine in the setup guide.") }
             var env = FreeRuntime.environment()
             env["PATH"] = wine.deletingLastPathComponent().path + ":" + (env["PATH"] ?? "/usr/bin:/bin")
             env["WINEPREFIX"] = prefix.path
@@ -130,9 +130,9 @@ public struct WineLaunch {
         let runner: URL
         if let build = record?.first, !build.isEmpty {
             let exact = paths.notProton.appendingPathComponent("runners/crossover-\(build)/CrossOver")
-            guard FileStore.fm.fileExists(atPath: exact.path) else { throw AppFailure("该前缀使用 CrossOver / This prefix uses CrossOver \(build)，但此运行器不存在，请在本程序的运行环境中重新选择该 CrossOver / Runner missing; reselect this CrossOver in this app’s runtime settings") }; runner = exact
+            guard FileStore.fm.fileExists(atPath: exact.path) else { throw AppFailure("This prefix uses CrossOver \(build), but this runner does not exist. Reselect this CrossOver in this app's runtime settings") }; runner = exact
         } else {
-            guard runners.count == 1, let only = runners.first else { throw AppFailure("无法确定此游戏使用的 CrossOver 版本，请在运行环境中选择兼容层，再通过原生 Steam 启动游戏 / Cannot identify this game's CrossOver version; choose a backend in Runtime, then launch the game through native Steam") }; runner = only
+            guard runners.count == 1, let only = runners.first else { throw AppFailure("Cannot identify this game's CrossOver version; choose a backend in Runtime, then launch the game through native Steam") }; runner = only
         }
         let flavor = record?.dropFirst().joined(separator: " ").lowercased() ?? ""
         let arm = runner.appendingPathComponent("lib/wine/aarch64-unix")
@@ -140,7 +140,7 @@ public struct WineLaunch {
         let unix = useFEX ? arm : runner.appendingPathComponent("lib/wine/x86_64-unix")
         let loader = useFEX ? unix.appendingPathComponent("wine.app/Contents/MacOS/wine") : unix.appendingPathComponent("wine")
         let server = runner.appendingPathComponent(useFEX ? "bin/wineserver-arm64" : "bin/wineserver")
-        guard FileStore.fm.isExecutableFile(atPath: loader.path), FileStore.fm.isExecutableFile(atPath: server.path) else { throw AppFailure("CrossOver 运行器文件不完整，请在运行环境中重新选择 CrossOver / CrossOver runtime files are incomplete; reselect CrossOver in Runtime") }
+        guard FileStore.fm.isExecutableFile(atPath: loader.path), FileStore.fm.isExecutableFile(atPath: server.path) else { throw AppFailure("CrossOver runtime files are incomplete; reselect CrossOver in Runtime") }
         var env = ProcessInfo.processInfo.environment
         env["WINEPREFIX"] = prefix.path; env["CX_ROOT"] = runner.path
         env["CX_HOME"] = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/CrossOver").path
@@ -171,7 +171,7 @@ public struct WineLaunch {
         let prefix = bottle.resolvingSymlinksInPath(), runner = application.appendingPathComponent("Contents/SharedSupport/CrossOver")
         try PatchWindowsTarget.validatePrefix(prefix)
         let loader = runner.appendingPathComponent("lib/wine/x86_64-unix/wine"), server = runner.appendingPathComponent("bin/wineserver")
-        guard FileStore.fm.isExecutableFile(atPath: loader.path), FileStore.fm.isExecutableFile(atPath: server.path) else { throw AppFailure("CrossOver 运行器不完整 / CrossOver runner is incomplete") }
+        guard FileStore.fm.isExecutableFile(atPath: loader.path), FileStore.fm.isExecutableFile(atPath: server.path) else { throw AppFailure("CrossOver runner is incomplete") }
         var env = ProcessInfo.processInfo.environment
         env["WINEPREFIX"] = prefix.path; env["CX_BOTTLE"] = prefix.lastPathComponent
         env["CX_BOTTLE_PATH"] = prefix.deletingLastPathComponent().path
@@ -212,7 +212,7 @@ public enum Accounts {
         let registryURL = paths.steam.appendingPathComponent("registry.vdf")
         let data = try FileStore.read(usersURL); let registryData = try FileStore.read(registryURL)
         var root = try VDF.parse(String(decoding: data, as: UTF8.self))
-        guard var users = root.object("users"), users.object(account.id) != nil else { throw AppFailure("本地账号凭证不存在 / Remembered local account credentials not found") }
+        guard var users = root.object("users"), users.object(account.id) != nil else { throw AppFailure("Remembered local account credentials not found") }
         for i in users.entries.indices {
             let recent = users.entries[i].key == account.id ? "1" : "0"
             users.entries[i].children?.set("MostRecent", value: recent)
@@ -227,8 +227,8 @@ public enum Accounts {
             }
         }
         change(&registry)
-        guard updated else { throw AppFailure("registry.vdf 没有 AutoLoginUser；请先在 Steam 中启用记住登录 / No AutoLoginUser in registry.vdf; enable remembered sign-in in Steam first") }
-        try FileTransaction(backupRoot: paths.backups).apply([(usersURL, Data(root.serialized().utf8)), (registryURL, Data(registry.serialized().utf8))], reason: "切换本地 Steam 账号", expectations: [usersURL: FileStore.hash(data), registryURL: FileStore.hash(registryData)])
+        guard updated else { throw AppFailure("No AutoLoginUser in registry.vdf; enable remembered sign-in in Steam first") }
+        try FileTransaction(backupRoot: paths.backups).apply([(usersURL, Data(root.serialized().utf8)), (registryURL, Data(registry.serialized().utf8))], reason: "Switch local Steam account", expectations: [usersURL: FileStore.hash(data), registryURL: FileStore.hash(registryData)])
     }
 }
 

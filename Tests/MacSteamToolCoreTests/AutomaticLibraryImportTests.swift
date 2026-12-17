@@ -148,7 +148,7 @@ import Testing
     @Test func conflictingRemoteKeysRetainLocalCandidateForReview() async throws {
         let other = String(repeating: "cd", count: 32)
         let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: false, appInfo: { _ in info(depots: [481, 482]) }, cachedKeys: { [481: key] }, refreshKeys: { [:] }, remote: { package([482], extra: "addappid(481, 1, \"\(other)\")\n") })
-        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("冲突") })
+        #expect(!result.complete); #expect(result.warnings.contains { $0.contains("disagree") })
         #expect(try document(result).depots.first?.key == key)
         #expect(try document(result).depots.count == 1)
     }

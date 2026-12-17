@@ -99,8 +99,8 @@ import Testing
         #expect(model.pendingImport?.checkLog.isEmpty == false)
         model.commitImport(); await model.operation?.value
         #expect(model.pendingImport == nil); #expect(!model.needsRestart)
-        #expect(model.eventLog.contains { $0.contains("下次启动 Steam") })
-        #expect(model.eventLog.contains { $0.contains("已入库") })
+        #expect(model.eventLog.contains { $0.contains("next launch") })
+        #expect(model.eventLog.contains { $0.contains("Added") })
         #expect(model.games.first { $0.id == 480 }?.enabled == true)
         let snapshot = try FileStore.read(model.paths.config), backups = model.backups.count
         model.addToLibrary(480, dlc: true); await model.operation?.value
@@ -114,8 +114,8 @@ import Testing
         model.addToLibrary(480, dlc: false); await model.operation?.value
         #expect(model.message == nil); #expect(!model.needsRestart)
         #expect(model.pendingImport?.plan.warnings.contains { $0.contains("482") } == true)
-        #expect(model.eventLog.contains { $0.contains("尚未入库") })
-        #expect(!model.eventLog.contains { $0.contains("添加到游戏库 · 完成") })
+        #expect(model.eventLog.contains { $0.contains("not added to library") })
+        #expect(!model.eventLog.contains { $0.contains("Add to library · done") })
         #expect(!FileStore.fm.fileExists(atPath: model.paths.config.path)); #expect(model.games.isEmpty)
         model.commitImport(); await model.operation?.value
         #expect(model.pendingImport != nil); #expect(model.games.isEmpty)
@@ -147,8 +147,8 @@ import Testing
         #expect(!FileStore.fm.fileExists(atPath: model.paths.config.path))
         model.cancelImport()
         #expect(model.pendingImport == nil)
-        #expect(model.eventLog.first?.contains("已取消入库，未写入游戏库") == true)
-        #expect(!model.eventLog.contains { $0.contains("添加到游戏库 · 完成") })
+        #expect(model.eventLog.first?.contains("Import cancelled; library unchanged") == true)
+        #expect(!model.eventLog.contains { $0.contains("Add to library · done") })
     }
     @Test func changedRuntimeWhileResolvingNeverCommitsStaleScope() async throws {
         let (root, model) = try fixture(); defer { try? FileStore.fm.removeItem(at: root) }
@@ -160,7 +160,7 @@ import Testing
             return [481: key, 482: key]
         }
         model.addToLibrary(480, dlc: true); await model.operation?.value
-        #expect(model.message?.detail.contains("运行设置已变化") == true)
+        #expect(model.message?.detail.contains("runtime settings changed") == true)
         #expect(model.pendingImport == nil); #expect(model.games.isEmpty)
         #expect(!FileStore.fm.fileExists(atPath: model.paths.config.path))
     }

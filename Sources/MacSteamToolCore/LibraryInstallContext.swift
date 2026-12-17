@@ -20,7 +20,7 @@ public struct LibraryInstallContext: Equatable, Sendable {
             let bytes = try FileStore.read(file)
             if let tool = try SteamCompatibility.mapping(bytes, appID: appID)?.string("name"), !tool.isEmpty {
                 guard try (tool.hasPrefix("notproton-") || SteamCompatibility.tools(paths: paths).contains(where: { $0.id == tool })) else {
-                    throw AppFailure("无法确定已选运行器的平台，请检查游戏的运行器设置 / Could not determine the selected runtime's platform")
+                    throw AppFailure("Could not determine the selected runtime's platform")
                 }
                 context.platform = .windows
             }
@@ -36,7 +36,7 @@ public struct LibraryInstallContext: Equatable, Sendable {
             let manifest = library.appendingPathComponent("steamapps/appmanifest_\(appID).acf")
             guard FileStore.fm.fileExists(atPath: manifest.path) else { continue }
             guard let app = try VDF.parse(FileStore.text(manifest)).object("AppState"), app.string("appid") == String(appID) else {
-                throw AppFailure("游戏安装资料不匹配 / Installed game metadata mismatch")
+                throw AppFailure("Installed game metadata mismatch")
             }
             if let language = app.object("UserConfig")?.string("language"), !language.isEmpty { context.language = language }
             if let branch = app.object("UserConfig")?.string("BetaKey"), !branch.isEmpty { context.branch = branch }

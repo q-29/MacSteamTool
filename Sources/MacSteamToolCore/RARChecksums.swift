@@ -18,7 +18,7 @@ struct RARChecksums {
         guard marker[6] == 0 || (marker[6] == 1 && marker[7] == 0) else { return nil }
         self.fd = fd; self.length = length; rar5 = marker[6] == 1; offset = rar5 ? 8 : 7
     }
-    private var invalid: AppFailure { AppFailure("RAR 文件头无效 / Invalid RAR checksum header") }
+    private var invalid: AppFailure { AppFailure("Invalid RAR checksum header") }
 
     private func read(_ count: Int, at position: Int64) throws -> [UInt8] {
         guard position >= 0, position <= length, count <= length - position else { throw invalid }

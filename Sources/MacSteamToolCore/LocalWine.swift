@@ -100,19 +100,19 @@ public enum LocalWine {
         defer { if probe.isRunning { kill(probe.processIdentifier, SIGKILL) } }
         let deadline = ContinuousClock.now + .seconds(10)
         while probe.isRunning {
-            guard ContinuousClock.now < deadline else { throw AppFailure("本机 Wine 未及时响应，请检查安装后重试 / Local Wine did not respond. Check the installation and retry.") }
+            guard ContinuousClock.now < deadline else { throw AppFailure("Local Wine did not respond. Check the installation and retry.") }
             try await Task.sleep(for: .milliseconds(50))
         }
         try handle.seek(toOffset: 0)
         let version = String(decoding: try handle.read(upToCount: 4096) ?? Data(), as: UTF8.self)
         guard probe.terminationStatus == 0, version.split(whereSeparator: \.isNewline).contains(where: { $0.range(of: #"^wine-\d"#, options: .regularExpression) != nil }) else {
-            throw AppFailure("所选 Wine 未能返回有效版本，请检查安装或选择其他运行器 / The selected Wine could not report a valid version.")
+            throw AppFailure("The selected Wine could not report a valid version.")
         }
     }
 
     public static func register(_ wine: URL, paths: AppPaths, home: URL? = nil,
                                 requireIdle: @Sendable () throws -> Void = { try GameContainers.requireIdle() }) async throws {
-        guard usable(wine) else { throw AppFailure("找不到可用的本机 Wine，请重新检测 / Local Wine is unavailable. Check again.") }
+        guard usable(wine) else { throw AppFailure("Local Wine is unavailable. Check again.") }
         var env = FreeRuntime.environment()
         if let home { env["HOME"] = home.path; env["CFFIXED_USER_HOME"] = home.path }
         env["PATH"] = wine.deletingLastPathComponent().path + ":" + (env["PATH"] ?? "/usr/bin:/bin")
@@ -121,7 +121,7 @@ public enum LocalWine {
         let folder = toolDirectory(paths)
         let path = Data(wine.path.utf8)
         if FileStore.fm.fileExists(atPath: folder.path) {
-            guard isOurTool(folder) else { throw AppFailure("已有同名 Steam 兼容工具，请检查其安装位置 / This Steam compatibility tool location is already in use.") }
+            guard isOurTool(folder) else { throw AppFailure("This Steam compatibility tool location is already in use.") }
             try FileStore.write(path, to: folder.appendingPathComponent("wine-path"))
             return
         }

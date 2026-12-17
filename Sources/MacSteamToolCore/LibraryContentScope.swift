@@ -12,10 +12,10 @@ struct LibraryRequirements {
     var depotIDs: Set<Int> { Set(content.map { $0.depot.id }) }
 
     static func load(_ id: Int, includeDLC: Bool, context: LibraryInstallContext, excludingDLC: Set<Int> = [], appInfo: (Int) async throws -> AppInfo, progress: (String) async -> Void = { _ in }) async throws -> Self {
-        await progress("正在查询主游戏 AppID \(id)… / Fetching main game metadata…")
+        await progress("Fetching main game metadata for AppID \(id)…")
         let main = try await appInfo(id)
-        await progress("主游戏：\(main.name) · AppID \(id)")
-        guard main.id == id else { throw AppFailure("游戏资料不匹配 / Game metadata mismatch") }
+        await progress("Main game: \(main.name) · AppID \(id)")
+        guard main.id == id else { throw AppFailure("Game metadata mismatch") }
         let excluded = excludingDLC.intersection(main.dlc).subtracting([id])
         var context = context
         if context.platform == .automatic {
@@ -28,12 +28,12 @@ struct LibraryRequirements {
             let sharedOnly = main.depots.isEmpty && !(main.sharedDepots ?? []).isEmpty
             if native || (sharedOnly && main.platforms.contains("macos")) { context.platform = .macos }
             else if windows || (sharedOnly && main.platforms.contains("windows")) { context.platform = .windows }
-            else { throw AppFailure("当前分支没有可核实的 macOS 或 Windows 游戏内容 / No verifiable macOS or Windows content for the selected branch") }
+            else { throw AppFailure("No verifiable macOS or Windows content for the selected branch") }
         }
         var result = Self(appID: id, context: context, apps: [main], requested: [id], content: [], issues: [], notes: [])
         if !main.platforms.contains(context.platform.rawValue) &&
             !main.depots.contains(where: { values($0.os).contains(context.platform.rawValue) && manifest($0, branch: context.branch) != nil }) {
-            result.issues.append("无法核实所选运行平台的支持情况 / Selected runtime platform support is unverified")
+            result.issues.append("Selected runtime platform support is unverified")
         }
         var cache: [Int: AppInfo] = [id: main]
         var index = 0
@@ -42,14 +42,14 @@ struct LibraryRequirements {
             let app = result.apps[index]; index += 1
             let all = app.depots + (app.sharedDepots ?? [])
             if all.isEmpty && app.declaresDepots != true && app.appType?.lowercased() != "dlc" {
-                result.issues.append("AppID \(app.id) 内容资料不完整 / Content metadata incomplete")
+                result.issues.append("AppID \(app.id) content metadata incomplete")
             }
             for var depot in all where (includeDLC || (depot.dlc == nil && !app.dlc.contains(depot.id))) && !excluded.contains(depot.dlc ?? depot.id) {
                 // A known platform mismatch is enough to exclude a shared depot
                 // without fetching irrelevant Windows prerequisites on macOS.
                 guard matches(depot.os, context.platform.rawValue) else { continue }
                 if (app.sharedDepots ?? []).contains(where: { $0.id == depot.id }), depot.sourceApp == nil {
-                    result.issues.append("Depot \(depot.id) 缺少共享来源资料 / Shared depot source is unknown")
+                    result.issues.append("Depot \(depot.id) shared source is unknown")
                     continue
                 }
                 var source = app
@@ -57,18 +57,18 @@ struct LibraryRequirements {
                 var resolved = true
                 while let sourceID = depot.sourceApp {
                     guard visited.insert(sourceID).inserted else {
-                        result.issues.append("Depot \(depot.id) 共享来源循环 / Shared depot source cycle"); resolved = false; break
+                        result.issues.append("Depot \(depot.id) shared source cycle"); resolved = false; break
                     }
                     do {
                         if cache[sourceID] == nil {
-                            await progress("正在查询共享来源 AppID \(sourceID) · Depot \(depot.id)…")
+                            await progress("Fetching shared source AppID \(sourceID) · Depot \(depot.id)…")
                             let fetched = try await appInfo(sourceID)
-                            guard fetched.id == sourceID else { throw AppFailure("共享来源 AppID 不匹配 / Shared source AppID mismatch") }
+                            guard fetched.id == sourceID else { throw AppFailure("Shared source AppID mismatch") }
                             cache[sourceID] = fetched
                         }
                         source = cache[sourceID]!
                         guard let original = (source.depots + (source.sharedDepots ?? [])).first(where: { $0.id == depot.id }) else {
-                            throw AppFailure("共享来源没有该仓库 / Depot missing from shared source")
+                            throw AppFailure("Depot missing from shared source")
                         }
                         // The owner stays the requesting app/DLC; mounting
                         // restrictions and manifests come from the source app.
@@ -77,54 +77,54 @@ struct LibraryRequirements {
                         depot.dlc = ownerDLC ?? original.dlc
                     } catch {
                         try Task.checkCancellation(); if error is CancellationError { throw error }
-                        result.issues.append("Depot \(depot.id) 共享内容无法核实 / Shared content unverified: \(error.localizedDescription)")
+                        result.issues.append("Depot \(depot.id) shared content unverified: \(error.localizedDescription)")
                         resolved = false; break
                     }
                 }
                 guard resolved, matches(depot.os, context.platform.rawValue) else { continue }
                 if let arch = depot.architecture, !arch.isEmpty && arch != "all" {
                     if ["32", "64"].contains(arch) { if arch != context.architecture { continue } }
-                    else { result.issues.append("Depot \(depot.id) 架构条件无法核实 / Architecture condition unverified") }
+                    else { result.issues.append("Depot \(depot.id) architecture condition unverified") }
                 }
                 if let language = depot.language, !language.isEmpty && language.lowercased() != "all" {
                     if let selected = context.language { if !matches(language, selected) { continue } }
-                    else { result.issues.append("Depot \(depot.id) 需要核实游戏内容语言 / Game content language must be verified") }
+                    else { result.issues.append("Depot \(depot.id) game content language must be verified") }
                 }
                 if let value = manifest(depot, branch: context.branch) { depot.manifest = value }
                 else if depot.branchManifests?[context.branch] != nil {
-                    result.issues.append("Depot \(depot.id) 当前分支清单无效 / Selected branch manifest is invalid")
+                    result.issues.append("Depot \(depot.id) selected branch manifest is invalid")
                 }
                 else if depot.encryptedBranches?.contains(context.branch) == true {
-                    result.issues.append("Depot \(depot.id) 当前分支清单受限，无法核实 / Selected branch manifest is restricted")
+                    result.issues.append("Depot \(depot.id) selected branch manifest is restricted")
                 } else if depot.branchManifests != nil, source.branches?.contains(context.branch) == true {
-                    result.notes.append("Depot \(depot.id) 不属于当前分支的已发布内容 / No published content on selected branch")
+                    result.notes.append("Depot \(depot.id) has no published content on the selected branch")
                     continue
                 } else {
-                    result.issues.append("Depot \(depot.id) 当前分支内容无法核实 / Selected branch content unverified")
+                    result.issues.append("Depot \(depot.id) selected branch content unverified")
                 }
                 result.content.append(Content(owner: depot.dlc ?? app.id, depot: depot))
             }
             guard includeDLC else { continue }
             for child in app.dlc where !result.requested.contains(child) && !excluded.contains(child) {
-                guard result.requested.count < 2048 else { throw AppFailure("DLC 数量超出检查限制 / Too many DLC entries to verify") }
+                guard result.requested.count < 2048 else { throw AppFailure("Too many DLC entries to verify") }
                 result.requested.append(child)
                 do {
-                    await progress("正在查询 DLC AppID \(child)…")
+                    await progress("Fetching DLC AppID \(child)…")
                     let info = try await appInfo(child)
-                    await progress("DLC：\(info.name) · AppID \(child)")
-                    guard info.id == child else { throw AppFailure("DLC 资料不匹配 / DLC metadata mismatch") }
+                    await progress("DLC: \(info.name) · AppID \(child)")
+                    guard info.id == child else { throw AppFailure("DLC metadata mismatch") }
                     cache[child] = info; result.apps.append(info)
                 } catch {
                     try Task.checkCancellation(); if error is CancellationError { throw error }
-                    result.issues.append("DLC \(child) 无法核实内容 / Could not verify DLC: \(error.localizedDescription)")
+                    result.issues.append("DLC \(child) could not be verified: \(error.localizedDescription)")
                 }
             }
         }
         if !result.content.contains(where: { $0.owner == id && (UInt64($0.depot.manifest) ?? 0) > 0 }) {
-            result.issues.append("当前平台与分支没有可核实的主游戏内容 / No verified base game content for the selected platform and branch")
+            result.issues.append("No verified base game content for the selected platform and branch")
         }
-        for child in excluded.sorted() { result.notes.append("已排除可选 DLC \(child)，其附加内容将不可用 / Optional DLC excluded; its additional content will be unavailable") }
-        result.notes.insert("检查范围 / Content scope: \(context.platform.rawValue) · \(context.architecture)-bit · \(context.branch)", at: 0)
+        for child in excluded.sorted() { result.notes.append("Optional DLC \(child) excluded; its additional content will be unavailable") }
+        result.notes.insert("Content scope: \(context.platform.rawValue) · \(context.architecture)-bit · \(context.branch)", at: 0)
         return result
     }
 
@@ -157,7 +157,7 @@ struct LibraryRequirements {
             }
             let name = info?.name
             let remoteName = remote?.entries.first { $0.id == id && !$0.name.isEmpty }?.name
-            let displayName = (name == nil || name == "App \(id)") ? (remoteName ?? "名称待核实 / Name unverified") : name!
+            let displayName = (name == nil || name == "App \(id)") ? (remoteName ?? "Name unverified") : name!
             return LibraryContentReport(id: id, name: displayName,
                 isMain: id == appID, issues: related, metadataKnown: info != nil, depots: depots)
         }
@@ -166,7 +166,7 @@ struct LibraryRequirements {
     func result(keys: [Int: String], remote: LuaDocument? = nil) -> AutomaticLibraryResult {
         let validKeys = keys.filter { TextUtil.validKey($0.value) }
         let missing = depotIDs.subtracting(validKeys.keys).sorted()
-        var warnings = issues + missing.map { "Depot \($0) 缺少密钥 / Missing depot key" }
+        var warnings = issues + missing.map { "Depot \($0) missing depot key" }
         var text = "-- MacSteamTool / automatic library import\n-- \(context.platform.rawValue), \(context.architecture)-bit, branch: \(TextUtil.cleanLine(context.branch))\n"
         var writtenDepots = Set<Int>()
         for id in requested {
@@ -186,7 +186,7 @@ struct LibraryRequirements {
         }
         // Parse the scoped document to report only retained tokens and pins.
         warnings += (try? LuaDocument.parse(text, suggestedID: appID).warnings) ?? []
-        warnings += remote?.warnings.filter { $0.hasPrefix("未转换语句") } ?? []
+        warnings += remote?.warnings.filter { $0.hasPrefix("Unconverted statement") } ?? []
         warnings = Array(Set(warnings)).sorted()
         return AutomaticLibraryResult(files: [ImportFile(name: "\(appID).lua", data: Data(text.utf8))], warnings: warnings, complete: warnings.isEmpty, notes: notes, content: report(keys: keys, remote: remote))
     }
@@ -223,7 +223,7 @@ public enum LibraryContentChecker {
         let requirements = try await LibraryRequirements.load(appID, includeDLC: includeDLC, context: context, excludingDLC: excludingDLC, appInfo: appInfo)
         let validKeys = keys.filter { TextUtil.validKey($0.value) }
         let missing = requirements.depotIDs.subtracting(validKeys.keys).sorted()
-        let scope = requirements.notes.first(where: { $0.hasPrefix("检查范围") }) ?? ""
+        let scope = requirements.notes.first(where: { $0.hasPrefix("Content scope:") }) ?? ""
         return LibraryContentCheck(missingDepotIDs: missing, issues: requirements.issues, scope: scope, content: requirements.report(keys: keys))
     }
 }

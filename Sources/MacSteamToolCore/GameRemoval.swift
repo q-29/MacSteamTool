@@ -13,7 +13,7 @@ public enum GameRemoval {
         for target in targets where (try? target.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
             let (code, output) = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/sbin/lsof"), ["-t", "+D", target.path])
             guard code == 1, output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw AppFailure("目录仍在使用或无法核实，请关闭游戏和相关工具 / Folder is in use or could not be checked: \(target.path)")
+                throw AppFailure("Folder is in use or could not be checked: \(target.path)")
             }
         }
     }
@@ -30,14 +30,14 @@ public enum GameRemoval {
                 let systemAlias = ["/var": "/private/var", "/tmp": "/private/tmp"][part]
                 let link = try FileStore.fm.destinationOfSymbolicLink(atPath: part)
                 guard let systemAlias, link == systemAlias || "/" + link == systemAlias else {
-                    throw AppFailure("路径包含符号链接，未执行删除或恢复 / Path contains a symbolic link: \(url.path)")
+                    throw AppFailure("Path contains a symbolic link: \(url.path)")
                 }
             }
             part = (part as NSString).deletingLastPathComponent
         }
     }
     public static func plan(game: Game, paths: AppPaths) throws -> GameRemovalPlan {
-        guard game.source != "Steam", TextUtil.validID(String(game.id)) != nil else { throw AppFailure("请选择受管游戏 / Select a managed game") }
+        guard game.source != "Steam", TextUtil.validID(String(game.id)) != nil else { throw AppFailure("Select a managed game") }
         let installed = SteamLibrary.installed(paths)
         let containers = GameContainers.all(paths).filter { $0.appID == game.id }
         let state = try SaveManagerStore.load(paths: paths)
@@ -70,18 +70,18 @@ public enum GameRemoval {
                   !installed.contains(where: { $0.id != game.id && (contains(save.url, $0.folder) || contains($0.folder, save.url)) }),
                   !GameContainers.all(paths).contains(where: { $0.appID != game.id && (contains(save.url, $0.root) || contains($0.root, save.url)) }),
                   !otherSaves.contains(where: { contains(save.url, $0.url) || contains($0.url, save.url) }) else {
-                throw AppFailure("存档目录范围过大或与其他游戏共用，请先设置独立目录 / Save folder is too broad or shared: \(save.url.path)")
+                throw AppFailure("Save folder is too broad or shared: \(save.url.path)")
             }
         }
         var targets = saves.map(\.url), hashes: [URL: String] = [:]
         for library in SteamLibrary.libraries(paths) {
             let manifest = library.appendingPathComponent("steamapps/appmanifest_\(game.id).acf")
             if FileStore.fm.fileExists(atPath: manifest.path) {
-                guard let item = installed.first(where: { $0.id == game.id && $0.library == library }) else { throw AppFailure("安装清单无效，未删除 / Invalid install manifest") }
+                guard let item = installed.first(where: { $0.id == game.id && $0.library == library }) else { throw AppFailure("Invalid install manifest") }
                 guard item.folder.standardizedFileURL.deletingLastPathComponent() == library.appendingPathComponent("steamapps/common").standardizedFileURL else {
-                    throw AppFailure("游戏安装目录范围无效 / Invalid game installation directory")
+                    throw AppFailure("Invalid game installation directory")
                 }
-                guard !installed.contains(where: { $0.id != game.id && (contains(item.folder, $0.folder) || contains($0.folder, item.folder)) }) else { throw AppFailure("游戏安装目录与其他游戏共用，未删除 / Shared game install folder") }
+                guard !installed.contains(where: { $0.id != game.id && (contains(item.folder, $0.folder) || contains($0.folder, item.folder)) }) else { throw AppFailure("Shared game install folder") }
                 targets += [item.folder, manifest]
                 hashes[manifest] = FileStore.hash(try FileStore.read(manifest))
             }
@@ -91,7 +91,7 @@ public enum GameRemoval {
         targets = Array(Set(targets.map(\.standardizedFileURL))).filter { FileStore.fm.fileExists(atPath: $0.path) }
         for target in targets {
             try noLinks(target)
-            guard !contains(target, paths.data) else { throw AppFailure("删除目标包含备份目录 / Removal target contains backup storage") }
+            guard !contains(target, paths.data) else { throw AppFailure("Removal target contains backup storage") }
         }
         targets = targets.filter { candidate in !targets.contains { $0 != candidate && contains($0, candidate) } }.sorted { $0.path < $1.path }
         return .init(game: game, targets: targets, saves: saves, containers: containers, manifestHashes: hashes)
@@ -106,7 +106,7 @@ public enum GameRemoval {
         let fresh = try plan(game: preview.game, paths: paths)
         guard fresh.targets == preview.targets, fresh.manifestHashes == preview.manifestHashes,
               Set(fresh.saves.map(\.id)) == Set(preview.saves.map(\.id)), Set(fresh.containers) == Set(preview.containers) else {
-            throw AppFailure("游戏文件已变化，请重新打开删除预览 / Game files changed; reopen removal preview")
+            throw AppFailure("Game files changed; reopen removal preview")
         }
         var retained: [URL] = []
         try await checkUsage(fresh.targets)
@@ -120,7 +120,7 @@ public enum GameRemoval {
             }
             try requireIdle()
             for (manifest, hash) in fresh.manifestHashes {
-                guard FileStore.hash(try FileStore.read(manifest)) == hash else { throw AppFailure("安装清单已变化，未删除 / Install manifest changed; nothing deleted") }
+                guard FileStore.hash(try FileStore.read(manifest)) == hash else { throw AppFailure("Install manifest changed; nothing deleted") }
             }
             var staged: [(original: URL, temporary: URL)] = []
             do {
@@ -137,7 +137,7 @@ public enum GameRemoval {
                     do { try FileStore.fm.moveItem(at: item.temporary, to: item.original) }
                     catch { failures.append(item.temporary.path) }
                 }
-                if !failures.isEmpty { throw AppFailure("删除失败，部分文件保留在 / Removal failed; retained files: \(failures.joined(separator: ", "))") }
+                if !failures.isEmpty { throw AppFailure("Removal failed; retained files: \(failures.joined(separator: ", "))") }
                 throw error
             }
             for item in staged {

@@ -40,7 +40,7 @@ public struct ContainerProfiles: Sendable {
 
     static func read(_ dir: URL) throws -> Record? {
         let file = dir.appendingPathComponent(Self.marker)
-        guard (try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { throw AppFailure("容器记录是符号链接 / Invalid container record") }
+        guard (try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { throw AppFailure("Invalid container record") }
         guard FileStore.fm.fileExists(atPath: file.path) else { return nil }
         return try FileStore.decode(Record.self, at: file)
     }
@@ -54,10 +54,10 @@ public struct ContainerProfiles: Sendable {
             directory: container.root, active: true)]
         for slot in FileStore.files(storage) where UUID(uuidString: slot.lastPathComponent) != nil {
             try GameRemoval.noLinks(slot)
-            guard let record = try Self.read(slot) else { throw AppFailure("缺少容器记录 / Missing container record: \(slot.path)") }
+            guard let record = try Self.read(slot) else { throw AppFailure("Missing container record: \(slot.path)") }
             profiles.append(ContainerProfile(id: record.id, name: record.name, tool: record.tool, directory: slot, active: false))
         }
-        guard Set(profiles.map(\.id)).count == profiles.count else { throw AppFailure("容器标识重复 / Duplicate container identity") }
+        guard Set(profiles.map(\.id)).count == profiles.count else { throw AppFailure("Duplicate container identity") }
         return [profiles[0]] + profiles.dropFirst().sorted { ($0.name ?? "").localizedStandardCompare($1.name ?? "") == .orderedAscending }
     }
 
@@ -69,7 +69,7 @@ public struct ContainerProfiles: Sendable {
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-            close(fd); throw AppFailure("此游戏的容器正在操作中 / Another operation is managing this game's containers")
+            close(fd); throw AppFailure("Another operation is managing this game's containers")
         }
         return fd
     }
@@ -77,12 +77,12 @@ public struct ContainerProfiles: Sendable {
     @discardableResult public func create(name: String, backend: ContainerBackend) async throws -> UUID {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 80, !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
-            throw AppFailure("请输入 1 到 80 个字符的容器名称 / Enter a container name of 1 to 80 characters")
+            throw AppFailure("Enter a container name of 1 to 80 characters")
         }
         let fd = try lock(); defer { GameContainers.release(fd) }
-        let reserved = ["默认容器", "Default container"] + (try list()).compactMap(\.name)
+        let reserved = ["Default container", "\u{9ED8}\u{8BA4}\u{5BB9}\u{5668}"] + (try list()).compactMap(\.name)
         guard !reserved.contains(where: { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
-            throw AppFailure("此游戏已有同名容器 / This game already has a container with that name")
+            throw AppFailure("This game already has a container with that name")
         }
         let id = UUID(), slot = storage.appendingPathComponent(id.uuidString)
         let stage = storage.appendingPathComponent(".creating-" + id.uuidString)
@@ -99,7 +99,7 @@ public struct ContainerProfiles: Sendable {
     public func moveToTrash(_ id: UUID) async throws {
         let fd = try lock(); defer { GameContainers.release(fd) }
         guard !needsRecovery, let profile = try list().first(where: { $0.id == id }), !profile.active, profile.name != nil else {
-            throw AppFailure("请先切换到另一个容器 / Switch to another container first")
+            throw AppFailure("Switch to another container first")
         }
         var locks: [Int32] = []
         defer { locks.reversed().forEach(GameContainers.release) }
@@ -120,10 +120,10 @@ public struct ContainerProfiles: Sendable {
         try requireIdle()
         try await recoverInterruptedSwitch(requireIdle: requireIdle)
         let profiles = try list()
-        guard let target = profiles.first(where: { $0.id == id }) else { throw AppFailure("容器已变化，请刷新 / Container changed. Refresh and retry.") }
+        guard let target = profiles.first(where: { $0.id == id }) else { throw AppFailure("Container changed. Refresh and retry.") }
         if target.active { return }
         if let tool = target.tool, !tool.isEmpty, !(try SteamCompatibility.tools(paths: paths)).contains(where: { $0.id == tool }) {
-            throw AppFailure("请先准备此容器使用的运行器 / Install this container's runner first")
+            throw AppFailure("Install this container's runner first")
         }
         let config = paths.steam.appendingPathComponent("config/config.vdf")
         let before = try FileStore.read(config)
@@ -131,7 +131,7 @@ public struct ContainerProfiles: Sendable {
         let prior = profiles[0]
         let previousID = prior.id ?? UUID()
         let priorTool = prior.name == nil ? priorMapping : prior.tool
-        guard let slot = UUID(uuidString: target.directory.lastPathComponent) else { throw AppFailure("容器位置已变化 / Container location changed") }
+        guard let slot = UUID(uuidString: target.directory.lastPathComponent) else { throw AppFailure("Container location changed") }
         try await withPrefixLocks(target.directory, requireIdle: requireIdle) {
             try FileStore.json(Record(id: previousID, name: prior.name, tool: priorTool), to: container.root.appendingPathComponent(Self.marker))
             let changesMapping = target.tool != priorMapping && (target.tool == nil || target.tool != prior.tool)
@@ -190,7 +190,7 @@ public struct ContainerProfiles: Sendable {
         let slot = storage.appendingPathComponent(intent.slot.uuidString)
         try GameRemoval.noLinks(slot)
         let active = try Self.read(container.root)?.id, inactive = try Self.read(slot)?.id
-        guard Set([active, inactive]) == Set([intent.previous, intent.next]) else { throw AppFailure("容器目录已改变，无法自动恢复切换 / Cannot recover a switch after its directories changed") }
+        guard Set([active, inactive]) == Set([intent.previous, intent.next]) else { throw AppFailure("Cannot recover a switch after its directories changed") }
         if active == intent.next {
             let config = try FileStore.read(paths.steam.appendingPathComponent("config/config.vdf"))
             let tool = try SteamCompatibility.mapping(config, appID: container.appID)?.string("name")

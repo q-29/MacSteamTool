@@ -22,7 +22,7 @@ public enum DownloadSources {
                     do {
                         try Task.checkCancellation()
                         let data = try await HTTP.get(HTTP.url("https://\(host)/store_item_assets/steam/apps/\(appID)/header.jpg"), limit: 4 * 1024 * 1024, timeout: 12)
-                        guard validImage(data) else { throw AppFailure("未返回图片 / Response is not an image") }
+                        guard validImage(data) else { throw AppFailure("Response is not an image") }
                         return Measurement(id: host, milliseconds: Int(Date().timeIntervalSince(start) * 1000), bytes: data.count, error: nil)
                     } catch { return Measurement(id: host, milliseconds: Int(Date().timeIntervalSince(start) * 1000), bytes: 0, error: error.localizedDescription) }
                 }
@@ -33,7 +33,7 @@ public enum DownloadSources {
     }
     /// Runs each source without fallback, using an actual depot/manifest pair. Does not cache or install content.
     public static func probeManifests(depot: Int, manifest: String, preferred: String, content: ContentService) async throws -> [Measurement] {
-        guard TextUtil.validID(String(depot)) != nil, let id = UInt64(manifest), id > 0 else { throw AppFailure("请选择有效 Depot / Manifest / Select a valid depot and manifest") }
+        guard TextUtil.validID(String(depot)) != nil, let id = UInt64(manifest), id > 0 else { throw AppFailure("Select a valid depot and manifest") }
         var results: [Measurement] = []
         var seen = Set<String>()
         for template in [preferred] + manifestTemplates where seen.insert(template).inserted {
@@ -55,7 +55,7 @@ public enum DownloadSources {
                     let start = Date(), url = candidates(source, preferred: mirror)[0]
                     do {
                         let data = try await HTTP.get(url, limit: 512 * 1024, timeout: 12)
-                        guard FileStore.hash(data) == "2dd90c2f70b1f3d17a4d73bd32ac97e5fc002eecd5797586edaf170def789fff" else { throw AppFailure("非预期内容 / Unexpected content") }
+                        guard FileStore.hash(data) == "2dd90c2f70b1f3d17a4d73bd32ac97e5fc002eecd5797586edaf170def789fff" else { throw AppFailure("Unexpected content") }
                         return Measurement(id: mirror, milliseconds: Int(Date().timeIntervalSince(start) * 1000), bytes: data.count, error: nil)
                     } catch { return Measurement(id: mirror, milliseconds: Int(Date().timeIntervalSince(start) * 1000), bytes: 0, error: error.localizedDescription) }
                 }

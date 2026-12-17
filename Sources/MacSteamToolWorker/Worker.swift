@@ -29,7 +29,7 @@ import NativeSteam
         guard fs_ready(context) != 0 else { throw AppFailure(String(cString: fs_error(context))) }
         let compatibilityRoot = request.compatibilityRoot.map { URL(fileURLWithPath: $0) }
         let compatible = compatibilityRoot.map { CompatibilityAchievements.active(root: $0, appID: request.appID) } ?? false
-        guard compatibilityRoot == nil || compatible else { throw AppFailure("兼容成就设置尚未加载或配置已变化，请重启 Steam 后重试 / Compatibility settings are not active; restart Steam before retrying") }
+        guard compatibilityRoot == nil || compatible else { throw AppFailure("Compatibility settings are not active; restart Steam before retrying") }
         let count = fs_count(context)
         guard count <= 10_000 else { throw AppFailure("Steam returned an invalid achievement count") }
         var rows: [Achievement] = []
@@ -50,9 +50,9 @@ import NativeSteam
         // Accept that state without setting it again (and changing its unlock time).
         var pendingChanges: [AchievementChange] = []
         for change in request.changes {
-            guard let row = rows.first(where: { $0.id == change.id }) else { throw AppFailure("成就已不存在，请重新读取 / Achievement no longer exists: \(change.id). Reload before saving.") }
+            guard let row = rows.first(where: { $0.id == change.id }) else { throw AppFailure("Achievement no longer exists: \(change.id). Reload before saving.") }
             if row.achieved == change.achieved { continue }
-            guard row.achieved == change.expected else { throw AppFailure("成就状态已变化，请重新读取 / Achievement changed since it was loaded: \(change.id). Reload before saving.") }
+            guard row.achieved == change.expected else { throw AppFailure("Achievement changed since it was loaded: \(change.id). Reload before saving.") }
             pendingChanges.append(change)
         }
         var serverResult: Int?
@@ -77,7 +77,7 @@ import NativeSteam
             }
             for change in request.changes {
                 guard rows.first(where: { $0.id == change.id })?.achieved == change.achieved else {
-                    throw AppFailure("保存后成就状态与请求不一致，请重新读取 / Saved achievement state did not match the request: \(change.id). Reload before editing.")
+                    throw AppFailure("Saved achievement state did not match the request: \(change.id). Reload before editing.")
                 }
             }
             if compatible, let root = compatibilityRoot {

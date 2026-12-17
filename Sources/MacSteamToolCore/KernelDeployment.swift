@@ -13,7 +13,7 @@ public enum KernelDeployment {
     public static func mergedPlist(_ data: Data, library: String, install: Bool) throws -> Data {
         guard library.hasPrefix("/"), !library.contains(":"), !library.contains("\0"), names.contains(URL(fileURLWithPath: library).lastPathComponent),
               var plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              plist["CFBundleIdentifier"] as? String == "com.valvesoftware.steam" else { throw AppFailure("Steam bundle 或内核路径无效 / Invalid Steam bundle or kernel path") }
+              plist["CFBundleIdentifier"] as? String == "com.valvesoftware.steam" else { throw AppFailure("Invalid Steam bundle or kernel path") }
         var env = plist["LSEnvironment"] as? [String: Any] ?? [:]
         var libraries = (env["DYLD_INSERT_LIBRARIES"] as? String ?? "").split(separator: ":").map(String.init)
         libraries.removeAll { URL(fileURLWithPath: $0).lastPathComponent == URL(fileURLWithPath: library).lastPathComponent }

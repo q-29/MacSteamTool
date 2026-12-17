@@ -14,11 +14,11 @@ public struct SteamSearchPage: Sendable {
               let start = data["start"] as? Int, start == offset,
               let total = data["total_count"] as? Int, total >= 0,
               let html = data["results_html"] as? String else {
-            throw AppFailure("搜索分页返回异常，请重试 / Invalid search page; please retry")
+            throw AppFailure("Invalid search page; please retry")
         }
         let rows = TextUtil.matches(#"(?si)<a\b[^>]*\bclass\s*=\s*["'][^"']*\bsearch_result_row\b[^"']*["'][^>]*>.*?</a>"#, html)
         if rows.isEmpty && start < total {
-            throw AppFailure("搜索结果解析失败，请重试 / Could not read search results; please retry")
+            throw AppFailure("Could not read search results; please retry")
         }
         var seen = Set<Int>()
         let games = try rows.compactMap { row -> GameMetadata? in
@@ -27,7 +27,7 @@ public struct SteamSearchPage: Sendable {
             guard let rawID = TextUtil.matches(#"(?i)\bhref\s*=\s*["']https://store\.steampowered\.com/app/(\d+)[/"']"#, text).first?[1],
                   let id = TextUtil.validID(rawID) else { return nil }
             guard let title = TextUtil.matches(#"(?si)<span\b[^>]*\bclass=["']title["'][^>]*>(.*?)</span>"#, text).first?[1] else {
-                throw AppFailure("搜索结果解析失败，请重试 / Could not read search results; please retry")
+                throw AppFailure("Could not read search results; please retry")
             }
             guard seen.insert(id).inserted else { return nil }
             let name = unescape(title.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression))

@@ -4,7 +4,7 @@ import Foundation
 /// proc_pidpath exposes a usable client path to the UI process.
 public struct SteamPreparationRequiresExit: LocalizedError {
     public init() {}
-    public var errorDescription: String? { "请退出 Steam 后自动继续 / Quit Steam to continue automatically" }
+    public var errorDescription: String? { "Quit Steam to continue automatically" }
 }
 
 public struct RuntimeBackup: Identifiable, Sendable {
@@ -45,9 +45,9 @@ public enum RuntimeInstaller {
         }.sorted { $0.date > $1.date }
     }
     public static func run(paths: AppPaths, kernel: String? = nil, source: URL? = nil, companion: URL? = nil, crossOver: URL? = nil, remove: Bool = false, cleanRunners: Bool = false, restoring: RuntimeBackup? = nil, managedRoot: URL? = nil, managedVersion: String? = nil, application: URL = Bundle.main.bundleURL, status: @escaping @Sendable (String) async -> Void = { _ in }) async throws -> URL {
-        guard #available(macOS 15, *) else { throw AppFailure("macSteam / NotProton 内核安装需要 macOS 15 或更新版本") }
+        guard #available(macOS 15, *) else { throw AppFailure("macSteam / NotProton kernel installation requires macOS 15 or newer") }
         let executable = application.appendingPathComponent("Contents/Helpers/NotProton/MacSteamToolNotProton")
-        guard FileStore.fm.isExecutableFile(atPath: executable.path) else { throw AppFailure("未找到内核安装器，请重新完整打包应用 / Kernel installer missing; rebuild the complete application") }
+        guard FileStore.fm.isExecutableFile(atPath: executable.path) else { throw AppFailure("Kernel installer missing; rebuild the complete application") }
         let repair = kernel == "notproton.dylib" && !remove ? application.appendingPathComponent("Contents/Resources/Helpers/NotProtonRepair/notproton.dylib") : nil
         let r = Request(companion: companion?.path ?? "", steamApp: paths.steamApp.path, steamData: paths.steam.path, notProton: paths.notProton.path, data: paths.data.path, crossOver: crossOver?.path, backup: restoring?.folder.path, kernel: kernel, source: (source ?? repair)?.path, macSteam: paths.macSteam.path, remove: remove, cleanRunners: cleanRunners, recoverInterrupted: restoring?.interrupted, managedRoot: managedRoot?.path, managedVersion: managedVersion, rebuildExecutable: managedRoot == nil ? nil : executable.path)
         let command = restoring.map { $0.isNotProton ? "--restore" : "--restore-kernel" } ?? (kernel == nil ? "--install" : "--kernel")
@@ -70,10 +70,10 @@ public enum RuntimeInstaller {
                 try await Task.sleep(for: .milliseconds(200))
             }
             // The child has exited; avoid a RunLoop wait after async polling.
-            guard FileStore.fm.fileExists(atPath: output.path) else { throw AppFailure("内核安装器异常退出 / Kernel installer exited unexpectedly（\(process.terminationStatus)）；请检查 RuntimeBackups 中的备份 / Check the backup in RuntimeBackups") }
+            guard FileStore.fm.fileExists(atPath: output.path) else { throw AppFailure("Kernel installer exited unexpectedly (\(process.terminationStatus)); check the backup in RuntimeBackups") }
             let response = try FileStore.decode(Response.self, at: output)
             if !response.ok, response.error?.hasPrefix("Close Steam:") == true { throw SteamPreparationRequiresExit() }
-            guard response.ok, let backup = response.backup else { throw AppFailure(response.error ?? "内核操作失败 / Kernel operation failed") }
+            guard response.ok, let backup = response.backup else { throw AppFailure(response.error ?? "Kernel operation failed") }
             return URL(fileURLWithPath: backup)
         }.value
     }

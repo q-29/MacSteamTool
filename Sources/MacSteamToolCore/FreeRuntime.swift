@@ -45,11 +45,11 @@ public enum FreeRuntime {
         try FileStore.mkdir(support)
         // Respect an older installer, while new installations use an OS lock
         // that is released even if the app exits unexpectedly.
-        guard !fm.fileExists(atPath: lock.path) else { throw AppFailure("检测到旧版安装锁，请检查 \(lock.path) / A legacy runtime installation lock needs inspection") }
+        guard !fm.fileExists(atPath: lock.path) else { throw AppFailure("A legacy runtime installation lock needs inspection: \(lock.path)") }
         let fd = open(support.appendingPathComponent(".installation-lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw AppFailure("无法锁定免费运行器 / Cannot lock the free runtime") }
+        guard fd >= 0 else { throw AppFailure("Cannot lock the free runtime") }
         defer { flock(fd, LOCK_UN); close(fd) }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw AppFailure("免费运行器正在安装 / Free runtime installation is already running") }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw AppFailure("Free runtime installation is already running") }
         let id = UUID().uuidString, version = support.appendingPathComponent("versions/\(release)-\(id)")
         let stagedTool = support.appendingPathComponent("tool-\(id)"), target = tool(paths)
         let backup = support.appendingPathComponent("backups/\(id)")
@@ -60,7 +60,7 @@ public enum FreeRuntime {
         try FileStore.mkdir(cache)
         let archive = try await prepareArchive(paths: paths, archive: supplied, progress: progress)
         try reuseValvePackages(paths: paths, resources: resources)
-        await progress("安装图形后端与 Steam 桥接组件 / Preparing graphics backends and Steam bridge…")
+        await progress("Preparing graphics backends and Steam bridge…")
         var installerEnvironment = environment()
         if let installerHome {
             installerEnvironment["HOME"] = installerHome.path
@@ -68,7 +68,7 @@ public enum FreeRuntime {
         }
         let (status, output) = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/bash"),
             [resources.appendingPathComponent("prepare.sh").path, archive.path, version.path, cache.path], environment: installerEnvironment)
-        guard status == 0 else { throw AppFailure("免费运行器安装失败 / Free runtime preparation failed:\n\(output.suffix(4000))") }
+        guard status == 0 else { throw AppFailure("Free runtime preparation failed:\n\(output.suffix(4000))") }
         if let previous = installedRoot(paths) {
             let legacy = previous.appendingPathComponent("global.env")
             if fm.fileExists(atPath: legacy.path) { try FileStore.write(FileStore.read(legacy), to: version.appendingPathComponent("global.env")) }
@@ -81,26 +81,26 @@ public enum FreeRuntime {
         try Data("fluent-free-v1".utf8).write(to: stagedTool.appendingPathComponent("fluent-owner"))
         try Data("\"compatibilitytools\" { \"compat_tools\" { \"\(toolID)\" { \"install_path\" \".\" \"display_name\" \"MacSteamTool Wine (Experimental)\" \"from_oslist\" \"windows\" \"to_oslist\" \"macos\" } } }\n".utf8).write(to: stagedTool.appendingPathComponent("compatibilitytool.vdf"))
         try Data("\"manifest\" { \"version\" \"2\" \"commandline\" \"/run %verb%\" }\n".utf8).write(to: stagedTool.appendingPathComponent("toolmanifest.vdf"))
-        guard !steamRunning() else { throw AppFailure("请退出 Steam 后重试；下载已缓存 / Quit Steam and retry; download is cached") }
+        guard !steamRunning() else { throw AppFailure("Quit Steam and retry; download is cached") }
         // Older CloudRedirect versions resolve all Windows saves to the paid
         // prefix. Update that optional extension before exposing the new tool.
         if RuntimeStatus.read(paths).injectedLibraries.contains(where: { $0.hasSuffix("/cloud_redirect.dylib") }) {
-            guard let cloudHelper else { throw AppFailure("需要更新随附的运行时扩展 / The bundled runtime extension is required") }
+            guard let cloudHelper else { throw AppFailure("The bundled runtime extension is required") }
             let live = paths.steamApp.appendingPathComponent("Contents/MacOS/cloud_redirect.dylib")
             if (try? FileStore.read(live)) != (try FileStore.read(cloudHelper)) {
                 _ = try await KernelDeployment.deploy(name: "cloud_redirect.dylib", source: cloudHelper, paths: paths)
             }
         }
         try Data("fluent-free-v1".utf8).write(to: stagedTool.appendingPathComponent("prefix-support-ready"))
-        guard !steamRunning() else { throw AppFailure("Steam 已启动，未注册运行器；请退出后重试 / Steam started; quit and retry registration") }
+        guard !steamRunning() else { throw AppFailure("Steam started; quit and retry registration") }
         try FileStore.mkdir(target.deletingLastPathComponent()); try FileStore.mkdir(backup.deletingLastPathComponent())
         if fm.fileExists(atPath: target.path) {
-            guard (try? FileStore.text(target.appendingPathComponent("fluent-owner"))) == "fluent-free-v1" else { throw AppFailure("同名兼容工具不由 MacSteamTool 管理 / Existing tool is not managed by MacSteamTool") }
+            guard (try? FileStore.text(target.appendingPathComponent("fluent-owner"))) == "fluent-free-v1" else { throw AppFailure("Existing tool is not managed by MacSteamTool") }
             try fm.moveItem(at: target, to: backup); movedOld = true
         }
         do { try fm.moveItem(at: stagedTool, to: target); committed = true }
         catch { if movedOld { try? fm.moveItem(at: backup, to: target) }; throw error }
-        await progress("免费运行器已安装。启动 Steam 后，在游戏兼容性中选择 MacSteamTool Wine / Free runtime installed; select MacSteamTool Wine in game compatibility")
+        await progress("Free runtime installed; select MacSteamTool Wine in game compatibility")
     }
 
     public static func prepareArchive(paths: AppPaths, archive supplied: URL? = nil,
@@ -109,17 +109,17 @@ public enum FreeRuntime {
         try FileStore.mkdir(cache)
         let archive = supplied ?? cache.appendingPathComponent(assetName)
         if supplied == nil && !fm.fileExists(atPath: archive.path) {
-            await progress("下载 Wine 运行器 / Downloading Wine runtime…")
+            await progress("Downloading Wine runtime…")
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForRequest = 60; config.timeoutIntervalForResource = 1800
             let session = URLSession(configuration: config)
             defer { session.invalidateAndCancel() }
             let (temporary, response) = try await session.download(from: downloadURL)
             defer { try? fm.removeItem(at: temporary) }
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw AppFailure("免费运行器下载失败 / Free runtime download failed") }
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw AppFailure("Free runtime download failed") }
             try fm.moveItem(at: temporary, to: archive)
         }
-        await progress("校验免费运行器 / Verifying free runtime…")
+        await progress("Verifying free runtime…")
         let verified = try await Task.detached {
             let file = try FileHandle(forReadingFrom: archive); defer { try? file.close() }
             var hash = SHA256()
@@ -128,7 +128,7 @@ public enum FreeRuntime {
         }.value
         guard verified else {
             if supplied == nil { try? fm.removeItem(at: archive) }
-            throw AppFailure("运行器摘要不匹配，未安装 / Runtime digest mismatch; not installed")
+            throw AppFailure("Runtime digest mismatch; not installed")
         }
         return archive
     }
@@ -157,7 +157,7 @@ public enum FreeRuntime {
         return env
     }
     public static func launch(appID: Int, command: String, prefix: URL, paths: AppPaths) throws -> WineLaunch {
-        guard let root = installedRoot(paths) else { throw AppFailure("请先安装或修复免费运行器 / Install or repair the free runtime first") }
+        guard let root = installedRoot(paths) else { throw AppFailure("Install or repair the free runtime first") }
         let runner = root.appendingPathComponent("runner"), loader = runner.appendingPathComponent("lib/wine/x86_64-unix/wine")
         var env = environment()
         env["WINEPREFIX"] = prefix.path; env["WINELOADER"] = loader.path

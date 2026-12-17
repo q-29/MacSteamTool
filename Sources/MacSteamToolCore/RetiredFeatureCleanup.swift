@@ -28,7 +28,7 @@ public enum RetiredFeatureCleanup {
         var settingsError: Error?
         do {
             if FileStore.fm.fileExists(atPath: paths.settings.path) {
-                guard var record = try JSONSerialization.jsonObject(with: FileStore.read(paths.settings)) as? [String: Any] else { throw AppFailure("设置必须是 JSON 对象 / Settings must be a JSON object") }
+                guard var record = try JSONSerialization.jsonObject(with: FileStore.read(paths.settings)) as? [String: Any] else { throw AppFailure("Settings must be a JSON object") }
                 let changed = record.removeValue(forKey: "trainers") != nil
                 let monitor = record.removeValue(forKey: "independentTrainerMonitor") != nil
                 if changed || monitor { try FileStore.write(JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted, .sortedKeys]), to: paths.settings) }
@@ -39,14 +39,14 @@ public enum RetiredFeatureCleanup {
         if exists {
             guard (try plist.resourceValues(forKeys: [.isSymbolicLinkKey])).isSymbolicLink != true,
                   let record = try PropertyListSerialization.propertyList(from: FileStore.read(plist), format: nil) as? [String: Any], record["Label"] as? String == label else {
-                throw AppFailure("旧后台项身份不符，已保留 / Obsolete background item identity mismatch; retained")
+                throw AppFailure("Obsolete background item identity mismatch; retained")
             }
         }
         let target = "gui/\(getuid())/\(label)"
         // Query the exact service even if its plist was removed while it was running.
         if try launchctl(["print", target]) == 0 || exists {
             let status = try launchctl(["bootout", target])
-            guard [0, 3, 113].contains(status) else { throw AppFailure("停止旧后台项失败 / Failed to stop obsolete background item: \(status)") }
+            guard [0, 3, 113].contains(status) else { throw AppFailure("Failed to stop obsolete background item: \(status)") }
             if exists { try FileStore.fm.removeItem(at: plist) }
         }
         if let settingsError { throw settingsError }

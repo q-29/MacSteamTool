@@ -43,7 +43,7 @@ import Testing
         #expect(try FileStore.read(paths.lua.appendingPathComponent("580.lua")) == otherLua)
         #expect(try AutomaticCompatibility.state(paths: paths).jobs[580] == otherJob)
         #expect(try AutomaticAchievements.state(paths: paths).jobs[580] == otherAchievement)
-        let undo = try #require(journal.records().first { $0.reason == "还原 \(backup.reason)" })
+        let undo = try #require(journal.records().first { $0.reason == "Restore \(backup.reason)" })
         try install(680)
         try service.restoreBackup(undo)
         let undone = try service.configSnapshot().0

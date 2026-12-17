@@ -67,7 +67,7 @@ public struct ManifestHubCredential: Codable, Sendable {
     public static func load() throws -> Self? { try SecretStore.load("manifesthub").map { try JSONDecoder().decode(Self.self, from: $0) } }
     public static func save(_ key: String) throws {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty, key.utf8.count <= 4096, !key.contains(where: \.isNewline) else { throw AppFailure("API Key 无效 / Invalid API key") }
+        guard !key.isEmpty, key.utf8.count <= 4096, !key.contains(where: \.isNewline) else { throw AppFailure("Invalid API key") }
         try SecretStore.save(JSONEncoder().encode(Self(key: key, saved: Date())), account: "manifesthub")
     }
     public static func remove() throws { try SecretStore.save(nil, account: "manifesthub") }
@@ -76,9 +76,9 @@ public enum ManifestHubFailure: LocalizedError {
     case expiredKey, rejectedKey, notFound
     public var errorDescription: String? {
         switch self {
-        case .expiredKey: return "ManifestHub Key 本地有效期已过，请重新保存 / ManifestHub key expired locally; save a new key"
-        case .rejectedKey: return "ManifestHub 拒绝了 Key，请重新填写 / ManifestHub rejected the key; enter a new key"
-        case .notFound: return "ManifestHub 没有该清单 / ManifestHub has no matching manifest"
+        case .expiredKey: return "ManifestHub key expired locally; save a new key"
+        case .rejectedKey: return "ManifestHub rejected the key; enter a new key"
+        case .notFound: return "ManifestHub has no matching manifest"
         }
     }
     public var stopsMonitor: Bool { switch self { case .expiredKey, .rejectedKey: true; case .notFound: false } }
@@ -86,7 +86,7 @@ public enum ManifestHubFailure: LocalizedError {
 public enum ManifestHub {
     public static func fetch(depot: Int, manifest: String, credential: ManifestHubCredential, now: Date = Date(), download: @Sendable (URL) async throws -> Data = { try await HTTP.get($0, timeout: 45) }, delay: @Sendable (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) async throws -> Data {
         guard credential.expiry > now else { throw ManifestHubFailure.expiredKey }
-        guard TextUtil.validID(String(depot)) != nil, let gid = UInt64(manifest), gid > 0 else { throw AppFailure("无效 DepotID / ManifestID") }
+        guard TextUtil.validID(String(depot)) != nil, let gid = UInt64(manifest), gid > 0 else { throw AppFailure("Invalid DepotID / ManifestID") }
         let url = try HTTP.url("https://api.manifesthub2.filegear-sg.me/manifest", query: ["apikey": credential.key, "depotid": String(depot), "manifestid": manifest])
         for attempt in 0...3 {
             do {
@@ -100,11 +100,11 @@ public enum ManifestHub {
             } catch is CancellationError { throw CancellationError() }
             catch let error as URLError {
                 if Task.isCancelled { throw CancellationError() }
-                guard attempt < 3 else { throw AppFailure("ManifestHub 网络失败 / Network failure (\(error.code.rawValue))") }
+                guard attempt < 3 else { throw AppFailure("ManifestHub network failure (\(error.code.rawValue))") }
                 try await delay([2.0, 5, 10][attempt])
             }
         }
-        throw AppFailure("ManifestHub 下载失败 / Download failed")
+        throw AppFailure("ManifestHub download failed")
     }
 }
 public enum RemoteLuaPackage {
@@ -113,7 +113,7 @@ public enum RemoteLuaPackage {
         let linked = preferences.remotePackageMode != "direct"
         let value = linked ? defaultTemplate : (preferences.remotePackageURL ?? defaultTemplate).trimmingCharacters(in: .whitespacesAndNewlines)
         guard value.contains("{app}"), let url = URLComponents(string: value.replacingOccurrences(of: "{app}", with: "480")),
-              url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil else { throw AppFailure("远程包地址需要 HTTPS 和 {app} / Remote package URL requires HTTPS and {app}") }
+              url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil else { throw AppFailure("Remote package URL requires HTTPS and {app}") }
         return (value, linked)
     }
     public static func fetch(appID: Int, preferences: Preferences, progress: (String) async -> Void = { _ in }) async throws -> [ImportFile] {
@@ -129,17 +129,17 @@ public enum RemoteLuaPackage {
         var failures: [String] = []
         for candidate in sources {
             try Task.checkCancellation()
-            let label = candidate.linked ? "备用包链接服务 / Package link service" : "备用包直接仓库 / Direct package repository"
-            await progress("正在请求 \(label)…")
+            let label = candidate.linked ? "Package link service" : "Direct package repository"
+            await progress("Requesting \(label)…")
             do {
                 let files = try await attempt(candidate.template, candidate.linked)
-                guard !files.isEmpty else { throw AppFailure("备用来源返回空内容 / Alternate source returned no content") }
-                await progress("\(label)：已取得 \(files.count) 个文件，继续核对内容")
+                guard !files.isEmpty else { throw AppFailure("Alternate source returned no content") }
+                await progress("\(label): fetched \(files.count) files; continuing content verification")
                 return files
             } catch {
                 try Task.checkCancellation()
                 if error is CancellationError { throw error }
-                let failure = "\(label)：\(error.localizedDescription)"
+                let failure = "\(label): \(error.localizedDescription)"
                 failures.append(failure)
                 await progress(failure)
             }
@@ -147,7 +147,7 @@ public enum RemoteLuaPackage {
         throw AppFailure(failures.joined(separator: "\n"))
     }
     public static func fetch(appID: Int, template: String, useLinkService: Bool = false) async throws -> [ImportFile] {
-        guard TextUtil.validID(String(appID)) != nil, template.contains("{app}") else { throw AppFailure("远程包 URL 需要 {app} / Remote package URL requires {app}") }
+        guard TextUtil.validID(String(appID)) != nil, template.contains("{app}") else { throw AppFailure("Remote package URL requires {app}") }
         let url = try HTTP.url(template.replacingOccurrences(of: "{app}", with: String(appID)))
         let downloadURL: URL
         if useLinkService {
@@ -183,7 +183,7 @@ public enum RemoteLuaPackage {
         let depotLines = document.depots.compactMap { entry in
             entry.key.map { "addappid(\(entry.id), 1, \"\($0)\")" }
         }
-        guard !depotLines.isEmpty else { throw AppFailure("存档没有 Depot 密钥 / Archive has no depot keys") }
+        guard !depotLines.isEmpty else { throw AppFailure("Archive has no depot keys") }
         // The snapshot supplies keys. Current Steam metadata supplies the content scope and version.
         let lua = (["addappid(\(appID))"] + depotLines).joined(separator: "\n") + "\n"
         return [ImportFile(name: "\(appID).lua", data: Data(lua.utf8))]
@@ -215,13 +215,13 @@ public enum RemoteLuaPackage {
         let indexURL = try HTTP.url("https://raw.githubusercontent.com/trionine/ManifestHub/main/data/lua-map.json")
         let index = try JSONDecoder().decode(KeySteamIndex.self, from: await download(indexURL, 2 * 1024 * 1024))
         guard let position = index.positionsByAppID[String(appID)] else {
-            throw AppFailure("未收录 AppID \(appID) / AppID \(appID) is not indexed")
+            throw AppFailure("AppID \(appID) is not indexed")
         }
-        guard index.directories.indices.contains(position) else { throw AppFailure("无效的索引 / Invalid index") }
+        guard index.directories.indices.contains(position) else { throw AppFailure("Invalid index") }
         let directory = index.directories[position]
         guard (1...64).contains(directory.utf8.count),
               directory.allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
-            throw AppFailure("无效的索引目录 / Invalid index directory")
+            throw AppFailure("Invalid index directory")
         }
         try Task.checkCancellation()
         let url = try HTTP.url("https://raw.githubusercontent.com/bsinwhg/ManifestHubLua/main/luas/\(directory)/\(appID).lua")
@@ -232,19 +232,19 @@ public enum RemoteLuaPackage {
         return [ImportFile(name: "\(appID).lua", data: data)]
     }
     private static func checkedLuaDocument(_ data: Data, appID: Int) throws -> LuaDocument {
-        guard let text = String(data: data, encoding: .utf8) else { throw AppFailure("Lua 不是 UTF-8 / Lua is not UTF-8") }
+        guard let text = String(data: data, encoding: .utf8) else { throw AppFailure("Lua is not UTF-8") }
         let document = try LuaDocument.parse(text)
-        guard document.appID == appID else { throw AppFailure("来源游戏不匹配 / Source game mismatch") }
+        guard document.appID == appID else { throw AppFailure("Source game mismatch") }
         return document
     }
     public static func proxyURL(_ response: Data) throws -> URL {
         guard let json = try JSONSerialization.jsonObject(with: response) as? [String: Any], let code = json["short_code"] as? String,
-              (1...128).contains(code.utf8.count), code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "_-".contains($0)) }) else { throw AppFailure("远程仓库未返回有效链接代码 / Remote repository returned no valid link code") }
+              (1...128).contains(code.utf8.count), code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "_-".contains($0)) }) else { throw AppFailure("Remote repository returned no valid link code") }
         return try HTTP.url("https://short.walftech.com/proxy.php", query: ["short": code])
     }
     public static func extract(_ data: Data, appID: Int) async throws -> [ImportFile] {
-        guard TextUtil.validID(String(appID)) != nil, data.count <= 64 * 1024 * 1024 else { throw AppFailure("无效远程包 / Invalid remote package") }
-        guard data.starts(with: [0x50, 0x4b]) else { throw AppFailure("远程仓库未返回 ZIP / Remote repository did not return a ZIP") }
+        guard TextUtil.validID(String(appID)) != nil, data.count <= 64 * 1024 * 1024 else { throw AppFailure("Invalid remote package") }
+        guard data.starts(with: [0x50, 0x4b]) else { throw AppFailure("Remote repository did not return a ZIP") }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("FluentRemote-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -252,10 +252,10 @@ public enum RemoteLuaPackage {
         let files = try ArchiveIO.importFiles([zip])
         let lua = try files.filter { $0.name.lowercased().hasSuffix(".lua") }.map { file -> ImportFile in
             let doc = try LuaDocument.parse(String(decoding: file.data, as: UTF8.self), suggestedID: TextUtil.validID(URL(fileURLWithPath: file.name).deletingPathExtension().lastPathComponent))
-            guard doc.appID == appID else { throw AppFailure("远程包包含其他游戏 Lua / Remote package contains a different game's Lua") }
+            guard doc.appID == appID else { throw AppFailure("Remote package contains a different game's Lua") }
             return file
         }
-        guard !lua.isEmpty else { throw AppFailure("远程包没有 Lua / Remote package has no Lua") }; return lua
+        guard !lua.isEmpty else { throw AppFailure("Remote package has no Lua") }; return lua
     }
 }
 
@@ -271,22 +271,22 @@ public enum DiscoveryCharts {
     /// Fetch only the requested page; subsequent pages are driven by scrolling.
     public static func load(fetch: @Sendable (URL) async throws -> Data = { try await HTTP.get($0, limit: 4*1024*1024, timeout: 10, cachePolicy: .reloadIgnoringLocalCacheData) }) async throws -> [GameMetadata] {
         let page = try await loadPage(offset: 0, fetch: fetch)
-        guard !page.games.isEmpty else { throw AppFailure("榜单暂时没有内容 / Charts are empty") }
+        guard !page.games.isEmpty else { throw AppFailure("Charts are empty") }
         return page.games
     }
     public static func loadPage(offset: Int, fetch: @Sendable (URL) async throws -> Data = { try await HTTP.get($0, limit: 4*1024*1024, timeout: 10, cachePolicy: .reloadIgnoringLocalCacheData) }) async throws -> DiscoveryChartPage {
-        guard (0..<maximumGames).contains(offset) else { throw AppFailure("无效榜单分页 / Invalid chart offset") }
+        guard (0..<maximumGames).contains(offset) else { throw AppFailure("Invalid chart offset") }
         let url = try HTTP.url("https://api.xiaoheihe.cn/game/web/all_recommend/games/", query: ["os_type": "web", "version": "999.0.0", "show_type": "popular", "limit": String(pageSize), "offset": String(offset)])
         return try parsePage(await fetch(url), offset: offset)
     }
     public static func parse(_ bytes: Data) throws -> [GameMetadata] {
         let page = try parsePage(bytes, offset: 0)
-        guard !page.games.isEmpty else { throw AppFailure("榜单暂时没有内容 / Charts are empty") }
+        guard !page.games.isEmpty else { throw AppFailure("Charts are empty") }
         return page.games
     }
     private static func parsePage(_ bytes: Data, offset: Int) throws -> DiscoveryChartPage {
         let root = try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
-        guard let result = root?["result"] as? [String: Any], let list = result["list"] as? [[String: Any]] else { throw AppFailure("榜单格式已变化 / Chart format changed") }
+        guard let result = root?["result"] as? [String: Any], let list = result["list"] as? [[String: Any]] else { throw AppFailure("Chart format changed") }
         var games: [GameMetadata] = [], seen = Set<Int>()
         for row in list.prefix(pageSize) {
             guard let value = row["appid"], let id = TextUtil.validID(String(describing: value)),

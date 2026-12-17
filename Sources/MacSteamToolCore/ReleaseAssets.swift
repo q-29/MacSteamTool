@@ -31,7 +31,7 @@ struct ReleaseAsset {
         let expected = "https://github.com/\(repository)/releases/download/\(tag)/\(name)"
         guard Self.validTag(tag), url == expected, let address = URL(string: expected),
               digest.range(of: #"\Asha256:[a-f0-9]{64}\z"#, options: .regularExpression) != nil else {
-            throw AppFailure("官方资源地址或摘要无效 / Invalid official release URL or SHA-256")
+            throw AppFailure("Invalid official release URL or SHA-256")
         }
         self.tag = tag; self.name = name; self.url = address; self.sha256 = String(digest.dropFirst(7)); self.notes = notes
     }
@@ -61,7 +61,7 @@ enum ReleaseAssets {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let final = http.url, delegate.accepts(final),
               let size = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= limit else {
-            throw AppFailure("下载失败或超过大小限制 / Download failed or exceeds size limit")
+            throw AppFailure("Download failed or exceeds size limit")
         }
         try Task.checkCancellation()
         return try consume(temp, final)
@@ -81,7 +81,7 @@ enum ReleaseAssets {
 
     static func storeVerified(_ temp: URL, sha256: String, to file: URL) throws {
         guard FileStore.hash(try Data(contentsOf: temp, options: .mappedIfSafe)) == sha256 else {
-            throw AppFailure("下载文件 SHA-256 不符 / Download digest mismatch")
+            throw AppFailure("Download digest mismatch")
         }
         try Task.checkCancellation()
         try FileStore.fm.moveItem(at: temp, to: file)
@@ -135,7 +135,7 @@ enum ReleaseAssets {
         let links = try elements("//a").filter { $0.attribute(forName: "href")?.stringValue == path }
         let digests = try elements("//input[@data-release-digest='1']").filter { $0.attribute(forName: "aria-label")?.stringValue == label }
         guard !links.isEmpty, digests.count == 1, let digest = digests.first?.attribute(forName: "value")?.stringValue else {
-            throw AppFailure("官方发布页缺少资源或校验值 / Missing official asset or digest")
+            throw AppFailure("Missing official asset or digest")
         }
         let document = try? XMLDocument(data: page, options: options)
         let body = try document?.nodes(forXPath: "//*[contains(concat(' ',normalize-space(@class),' '),' markdown-body ')]").first

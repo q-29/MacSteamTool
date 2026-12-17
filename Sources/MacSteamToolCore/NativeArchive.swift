@@ -8,7 +8,7 @@ public enum NativeArchive {
     static func read(_ url: URL, library: Bool, password: String = "",
                      directory: (String) throws -> Void = { _ in }, visit: (String, Data) throws -> Void) throws {
         let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { throw AppFailure("无法打开压缩包 / Cannot open archive") }
+        guard fd >= 0 else { throw AppFailure("Cannot open archive") }
         defer { close(fd) }
         var stat = Darwin.stat()
         guard fstat(fd, &stat) == 0, stat.st_mode & S_IFMT == S_IFREG,
@@ -58,7 +58,7 @@ public enum NativeArchive {
                   archive_entry_symlink(entry) == nil, archive_entry_hardlink(entry) == nil,
                   !name.contains(":"), !parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." || $0.hasSuffix(" ") || $0.hasSuffix(".") }),
                   seen.insert(key).inserted, seen.count <= (library ? 4096 : 10000),
-                  !(kind == S_IFREG && directories.contains(key)) else { throw AppFailure("不安全或重复的压缩包路径 / Unsafe or duplicate archive path: " + name) }
+                  !(kind == S_IFREG && directories.contains(key)) else { throw AppFailure("Unsafe or duplicate archive path: " + name) }
             var parent = ""
             for part in parts.dropLast() {
                 parent += (parent.isEmpty ? "" : "/") + part.precomposedStringWithCanonicalMapping.lowercased()
@@ -90,7 +90,7 @@ public enum NativeArchive {
             if let expectedCRC, UInt32(crc) != expectedCRC { throw AppFailure("RAR checksum mismatch: " + name) }
             if keep { try visit(name, data); selected += 1 }
         }
-        guard selected > 0 else { throw AppFailure("压缩包内没有可用文件 / No supported files in archive") }
+        guard selected > 0 else { throw AppFailure("No supported files in archive") }
     }
 
     @discardableResult public static func extract(_ url: URL, to destination: URL, password: String = "") throws -> [String: String] {

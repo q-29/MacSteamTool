@@ -28,7 +28,7 @@ public actor GameCovers {
                 try await Task.sleep(for: .milliseconds(200))
             }
         }
-        throw AppFailure("图片连接失败 / Image connection failed")
+        throw AppFailure("Image connection failed")
     }
     public static func validImage(_ data: Data) -> Bool {
         guard data.count <= 8*1024*1024, let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -95,11 +95,11 @@ public actor GameCovers {
     }
     public func load(appID: Int, reference: String? = nil, steam: URL? = nil, force: Bool = false) async throws -> Data {
         try Task.checkCancellation()
-        guard appID > 0, UInt32(exactly: appID) != nil else { throw AppFailure("无效封面 AppID / Invalid cover AppID") }
+        guard appID > 0, UInt32(exactly: appID) != nil else { throw AppFailure("Invalid cover AppID") }
         let key = Key(app: appID, reference: Self.asset(reference, appID: appID)?.absoluteString, steam: steam?.path)
         if !force, let data = memory[key] { return data }
         if let task = inFlight[key] { return try await task.value }
-        if !force, let date = failed[key], Date().timeIntervalSince(date) < 30 { throw AppFailure("封面暂时不可用，可点击重试 / Cover unavailable; click to retry") }
+        if !force, let date = failed[key], Date().timeIntervalSince(date) < 30 { throw AppFailure("Cover unavailable; click to retry") }
         let task = Task { [self] in
             await acquire(); defer { release() }
             return try await resolve(key, force: force)
@@ -178,6 +178,6 @@ public actor GameCovers {
         }
         if let stale { return stale }
         if let data = archived(key.app) { return data }
-        throw AppFailure("封面加载失败，可点击重试 / Cover could not be loaded; click to retry")
+        throw AppFailure("Cover could not be loaded; click to retry")
     }
 }

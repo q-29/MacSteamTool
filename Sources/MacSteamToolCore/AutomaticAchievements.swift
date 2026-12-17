@@ -29,10 +29,10 @@ public enum AutomaticAchievements {
         let url = file(paths)
         guard FileStore.fm.fileExists(atPath: url.path) else { return (State(), "missing") }
         let data = try FileStore.read(url)
-        guard data.count <= 8 * 1024 * 1024 else { throw AppFailure("成就准备队列过大 / Achievement queue is too large") }
+        guard data.count <= 8 * 1024 * 1024 else { throw AppFailure("Achievement queue is too large") }
         let state = try JSONDecoder().decode(State.self, from: data)
         guard state.jobs.count + state.completed.count <= 20000,
-              (Array(state.jobs.keys) + Array(state.completed)).allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("无效成就队列 / Invalid achievement queue") }
+              (Array(state.jobs.keys) + Array(state.completed)).allSatisfy({ TextUtil.validID(String($0)) != nil }) else { throw AppFailure("Invalid achievement queue") }
         return (state, FileStore.hash(data))
     }
     public static func state(paths: AppPaths) throws -> State { try snapshot(paths).0 }
@@ -54,7 +54,7 @@ public enum AutomaticAchievements {
         guard next.jobs[id]?.generation == generation else { return }
         next.jobs[id] = job
         if complete { next.completed.insert(id) }
-        try FileTransaction(backupRoot: paths.backups).apply([(file(paths), try encode(next))], reason: "自动成就准备 \(id)", expectations: [file(paths): hash])
+        try FileTransaction(backupRoot: paths.backups).apply([(file(paths), try encode(next))], reason: "Prepare automatic achievements for \(id)", expectations: [file(paths): hash])
     }
     public static func process(paths: AppPaths, now: Date = Date(), force: Bool = false,
                                steamRunning: () -> Bool = { SteamProcesses.isRunning },
@@ -71,12 +71,12 @@ public enum AutomaticAchievements {
             if !AchievementRepair.schemaAvailable(appID: id, paths: paths) {
                 guard steamRunning() else { report.waitingForLogin.append(id); continue }
                 if !force, let attempted = job.attemptedAt, now.timeIntervalSince(attempted) < 3600 {
-                    report.failures[id] = job.error ?? "等待重试 / Waiting to retry"; continue
+                    report.failures[id] = job.error ?? "Waiting to retry"; continue
                 }
                 do {
                     try await fetchSchema(id)
                     try Task.checkCancellation()
-                    guard AchievementRepair.schemaAvailable(appID: id, paths: paths) else { throw AppFailure("未取得成就定义 / Achievement definitions unavailable") }
+                    guard AchievementRepair.schemaAvailable(appID: id, paths: paths) else { throw AppFailure("Achievement definitions unavailable") }
                 } catch is CancellationError { throw CancellationError() }
                 catch {
                     job.attemptedAt = now; job.error = error.localizedDescription
@@ -90,7 +90,7 @@ public enum AutomaticAchievements {
             do {
                 try AchievementRepair.enable(appID: id, paths: paths) {
                     guard !steamRunning(), try snapshot(paths).0.jobs[id]?.generation == job.generation else {
-                        throw AppFailure("Steam 或准备队列已变化，等待重试 / Steam or the preparation queue changed; waiting to retry")
+                        throw AppFailure("Steam or the preparation queue changed; waiting to retry")
                     }
                 }
                 try update(id, generation: job.generation, paths: paths, complete: true)

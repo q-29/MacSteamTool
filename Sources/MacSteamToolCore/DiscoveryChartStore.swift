@@ -33,7 +33,7 @@ public actor DiscoveryChartStore {
         let fetch = fetch
         return try await request {
             let page = try await fetch(0)
-            guard !page.games.isEmpty, Self.validPage(page, after: 0) else { throw AppFailure("榜单内容无效 / Invalid chart data") }
+            guard !page.games.isEmpty, Self.validPage(page, after: 0) else { throw AppFailure("Invalid chart data") }
             return DiscoveryChartSnapshot(games: page.games, nextOffset: page.nextOffset, hasMore: page.hasMore)
         }
     }
@@ -44,7 +44,7 @@ public actor DiscoveryChartStore {
         let offset = old.nextOffset ?? DiscoveryCharts.pageSize, fetch = fetch
         return try await request {
             let page = try await fetch(offset)
-            guard Self.validPage(page, after: offset) else { throw AppFailure("榜单分页内容无效 / Invalid chart page") }
+            guard Self.validPage(page, after: offset) else { throw AppFailure("Invalid chart page") }
             let seen = Set(old.games.map(\.id)), added = page.games.filter { !seen.contains($0.id) }
             let games = Array((old.games + added).prefix(DiscoveryCharts.maximumGames))
             return DiscoveryChartSnapshot(date: old.date, games: games, nextOffset: page.nextOffset,

@@ -89,7 +89,7 @@ public struct VDF: Equatable, Sendable {
                         switch next { case "n": word += "\n"; case "t": word += "\t"; case "\\", "\"": word.append(next); default: word.append("\\"); word.append(next) }
                     } else { word.append(x) }
                 }
-                guard closed else { throw AppFailure("VDF 字符串未闭合 / Unterminated VDF string") }
+                guard closed else { throw AppFailure("Unterminated VDF string") }
             } else {
                 while cursor < chars.count && !chars[cursor].isWhitespace && chars[cursor] != "{" && chars[cursor] != "}" { word.append(chars[cursor]); cursor += 1 }
             }
@@ -97,21 +97,21 @@ public struct VDF: Equatable, Sendable {
         }
         var i = 0
         func object(_ nested: Bool, depth: Int) throws -> VDF {
-            guard depth < 64 else { throw AppFailure("VDF 嵌套过深 / VDF nesting limit exceeded") }
+            guard depth < 64 else { throw AppFailure("VDF nesting limit exceeded") }
             var result = VDF()
             while i < tokens.count {
                 if case .close = tokens[i] {
-                    guard nested else { throw AppFailure("VDF 包含多余的右括号 / Unexpected VDF closing brace") }; i += 1; return result
+                    guard nested else { throw AppFailure("Unexpected VDF closing brace") }; i += 1; return result
                 }
-                guard case .word(let key) = tokens[i] else { throw AppFailure("VDF 缺少键名 / Missing VDF key") }; i += 1
-                guard i < tokens.count else { throw AppFailure("VDF 缺少值 / Missing VDF value") }
+                guard case .word(let key) = tokens[i] else { throw AppFailure("Missing VDF key") }; i += 1
+                guard i < tokens.count else { throw AppFailure("Missing VDF value") }
                 switch tokens[i] {
                 case .word(let value): result.entries.append(Entry(key: key, value: value)); i += 1
                 case .open: i += 1; result.entries.append(Entry(key: key, children: try object(true, depth: depth + 1)))
-                case .close: throw AppFailure("VDF 缺少值 / Missing VDF value")
+                case .close: throw AppFailure("Missing VDF value")
                 }
             }
-            guard !nested else { throw AppFailure("VDF 对象未闭合 / Unterminated VDF object") }; return result
+            guard !nested else { throw AppFailure("Unterminated VDF object") }; return result
         }
         return try object(false, depth: 0)
     }

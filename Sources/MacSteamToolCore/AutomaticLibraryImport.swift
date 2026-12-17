@@ -27,33 +27,33 @@ public enum AutomaticLibraryImport {
         progress: (String) async -> Void = { _ in }
     ) async throws -> AutomaticLibraryResult {
         try Task.checkCancellation()
-        guard TextUtil.validID(String(appID)) != nil else { throw AppFailure("无效的 AppID / Invalid AppID") }
-        await progress("正在检查游戏内容… / Checking game content…")
+        guard TextUtil.validID(String(appID)) != nil else { throw AppFailure("Invalid AppID") }
+        await progress("Checking game content…")
         var requirements: LibraryRequirements?
         var failures: [String] = []
         do { requirements = try await LibraryRequirements.load(appID, includeDLC: includeDLC, context: context, excludingDLC: excludingDLC, appInfo: appInfo, progress: progress) }
-        catch { try Task.checkCancellation(); if error is CancellationError { throw error }; failures.append("无法核实内容完整性 / Could not verify content: \(error.localizedDescription)"); await progress(failures.last!) }
+        catch { try Task.checkCancellation(); if error is CancellationError { throw error }; failures.append("Could not verify content: \(error.localizedDescription)"); await progress(failures.last!) }
 
         func report(_ result: AutomaticLibraryResult, stage: String) async {
             await contentUpdate(result.content)
             let depots = result.content.flatMap(\.depots)
-            await progress("\(stage)：\(result.content.count) 个内容 · \(depots.filter(\.hasKey).count)/\(depots.count) 个 Depot 有密钥")
+            await progress("\(stage): \(result.content.count) items · \(depots.filter(\.hasKey).count)/\(depots.count) depots keyed")
             for item in result.content where !item.missingDepots.isEmpty || !item.metadataKnown {
-                await progress("\(item.isMain ? "主游戏" : "DLC") \(item.name) · AppID \(item.id)：" +
-                    (item.metadataKnown ? "缺少 Depot 密钥 \(item.missingDepots.map(String.init).joined(separator: ", "))" : "内容资料待核实"))
+                await progress("\(item.isMain ? "Main game" : "DLC") \(item.name) · AppID \(item.id): " +
+                    (item.metadataKnown ? "Missing depot keys \(item.missingDepots.map(String.init).joined(separator: ", "))" : "Content metadata unverified"))
             }
         }
         var keys: [Int: String] = [:]
         if let requirements {
             do { keys = try await cachedKeys() }
-            catch { try Task.checkCancellation(); if error is CancellationError { throw error }; await progress("本地密钥缓存不可用：\(error.localizedDescription)") }
+            catch { try Task.checkCancellation(); if error is CancellationError { throw error }; await progress("Local key cache unavailable: \(error.localizedDescription)") }
             var candidate = requirements.result(keys: keys)
-            await report(candidate, stage: "本地缓存检查")
+            await report(candidate, stage: "Local cache check")
             if candidate.complete { return candidate }
 
             let missing = requirements.depotIDs.subtracting(keys.filter { TextUtil.validKey($0.value) }.keys)
             if let steamCachedKeys, !missing.isEmpty {
-                await progress("正在检查 Steam 本机 Depot 缓存… / Checking Steam's local depot cache…")
+                await progress("Checking Steam's local depot cache…")
                 do {
                     let local = try await steamCachedKeys(missing)
                     try Task.checkCancellation()
@@ -61,53 +61,53 @@ public enum AutomaticLibraryImport {
                         keys[id] = key.lowercased()
                     }
                     candidate = requirements.result(keys: keys)
-                    await report(candidate, stage: "Steam 本机 Depot 缓存 / Steam local depot cache")
+                    await report(candidate, stage: "Steam local depot cache")
                     if candidate.complete { return candidate }
                 } catch {
                     try Task.checkCancellation()
                     if error is CancellationError { throw error }
-                    await progress("Steam 本机缓存不可用 / Steam local cache unavailable: \(error.localizedDescription)")
+                    await progress("Steam local cache unavailable: \(error.localizedDescription)")
                 }
             }
 
-            await progress("正在更新入库数据… / Updating library data…")
+            await progress("Updating library data…")
             do {
                 let refreshed = try await refreshKeys()
                 // Retain cached keys that a temporarily smaller response omits.
                 keys.merge(refreshed) { _, fresh in fresh }
-            } catch { try Task.checkCancellation(); if error is CancellationError { throw error }; failures.append("更新密钥失败 / Key refresh failed: \(error.localizedDescription)"); await progress(failures.last!) }
+            } catch { try Task.checkCancellation(); if error is CancellationError { throw error }; failures.append("Key refresh failed: \(error.localizedDescription)"); await progress(failures.last!) }
             candidate = requirements.result(keys: keys)
-            await report(candidate, stage: "刷新密钥后检查")
+            await report(candidate, stage: "Check after key refresh")
             if candidate.complete { return candidate }
         }
 
-        var sources: [RemoteSource] = [("远程 ZIP / Remote ZIP", remote)]
+        var sources: [RemoteSource] = [("Remote ZIP", remote)]
         if let remoteFallback { sources.append(("GitHub", remoteFallback)) }
         var remoteResult: AutomaticLibraryResult?
         var remoteDocument: LuaDocument?
         for source in sources + remoteFallbacks {
             try Task.checkCancellation()
-            await progress("正在尝试来源 / Trying source · \(source.name)")
+            await progress("Trying source · \(source.name)")
             do {
                 let files = try await source.fetch()
                 try Task.checkCancellation()
                 guard files.count == 1, let file = files.first, file.name.lowercased().hasSuffix(".lua"),
                       let text = String(data: file.data, encoding: .utf8) else {
-                    throw AppFailure("备用来源必须提供一份匹配的 Lua / Alternate source must provide one matching Lua")
+                    throw AppFailure("Alternate source must provide one matching Lua")
                 }
                 let document = try LuaDocument.parse(text, suggestedID: appID)
-                guard document.entries.first?.id == appID else { throw AppFailure("备用来源游戏不匹配 / Alternate source game mismatch") }
-                await progress("已解析 AppID \(appID) 的 Lua：\(document.dlcIDs.count) 个 DLC · \(document.depots.count) 个 Depot 密钥条目")
+                guard document.entries.first?.id == appID else { throw AppFailure("Alternate source game mismatch") }
+                await progress("Parsed Lua for AppID \(appID): \(document.dlcIDs.count) DLCs · \(document.depots.count) depot key entries")
                 var remoteKeys: [Int: String] = [:]
                 for entry in document.depots {
-                    if let old = remoteKeys[entry.id], old != entry.key { throw AppFailure("备用来源密钥冲突：Depot \(entry.id) / Conflicting remote keys") }
+                    if let old = remoteKeys[entry.id], old != entry.key { throw AppFailure("Conflicting remote keys for depot \(entry.id)") }
                     remoteKeys[entry.id] = entry.key
                 }
                 // Depot keys should agree across sources; never silently choose a
                 // different key when combining complementary packages.
                 let relevant = requirements.map { $0.depotIDs.union($0.requested) } ?? Set(remoteKeys.keys)
                 for (id, key) in remoteKeys where relevant.contains(id) {
-                    if let old = keys[id], old != key { throw AppFailure("来源之间的密钥冲突：Depot \(id) / Sources disagree on a depot key") }
+                    if let old = keys[id], old != key { throw AppFailure("Sources disagree on depot \(id)") }
                 }
                 keys.merge(remoteKeys) { old, _ in old }
                 if let requirements {
@@ -129,7 +129,7 @@ public enum AutomaticLibraryImport {
             } catch {
                 try Task.checkCancellation()
                 if error is CancellationError { throw error }
-                let failure = "\(source.name)：\(error.localizedDescription)"
+                let failure = "\(source.name): \(error.localizedDescription)"
                 failures.append(failure)
                 await progress(failure)
             }
@@ -148,7 +148,7 @@ public enum AutomaticLibraryImport {
                 var reduced = scoped.result(keys: keys, remote: remoteDocument)
                 if reduced.complete || (reduced.warnings == [LuaDocument.versionPinNotice] && !scoped.depotIDs.isEmpty) {
                     reduced.skippedDLC = skipped
-                    await report(reduced, stage: "跳过不可用的可选 DLC 后检查")
+                    await report(reduced, stage: "Check after skipping unavailable optional DLC")
                     return reduced
                 }
             }
@@ -166,7 +166,7 @@ public enum AutomaticLibraryImport {
             }
             failures = candidate.warnings + failures
         }
-        throw AppFailure((["入库未完成，未修改游戏库 / Import incomplete; library unchanged"] + failures).joined(separator: "\n"))
+        throw AppFailure((["Import incomplete; library unchanged"] + failures).joined(separator: "\n"))
     }
 
     private static func mainOnly(_ doc: LuaDocument) -> String {

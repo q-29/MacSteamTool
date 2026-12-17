@@ -16,7 +16,7 @@ public enum SteamCompatibility {
                 guard let value = entry.children,
                       value.string("from_oslist")?.split(separator: ",").contains("windows") == true,
                       value.string("to_oslist")?.split(separator: ",").contains("macos") == true else { continue }
-                guard validTool(entry.key), seen.insert(entry.key).inserted else { throw AppFailure("运行器标识无效或重复 / Invalid or duplicate compatibility tool identifier") }
+                guard validTool(entry.key), seen.insert(entry.key).inserted else { throw AppFailure("Invalid or duplicate compatibility tool identifier") }
                 result.append(Tool(id: entry.key, name: value.string("display_name") ?? entry.key))
             }
         }
@@ -27,15 +27,15 @@ public enum SteamCompatibility {
     }
     private static func child(_ node: VDF, key: String, required: Bool) throws -> VDF {
         let matches = node.entries.filter { $0.key.caseInsensitiveCompare(key) == .orderedSame }
-        guard matches.count <= 1, matches.isEmpty || matches[0].children != nil, !required || !matches.isEmpty else { throw AppFailure("Steam 兼容性配置结构无效或重复 / Invalid or duplicate Steam compatibility configuration") }
+        guard matches.count <= 1, matches.isEmpty || matches[0].children != nil, !required || !matches.isEmpty else { throw AppFailure("Invalid or duplicate Steam compatibility configuration") }
         return matches.first?.children ?? VDF()
     }
     public static func mapping(_ bytes: Data, appID: Int) throws -> VDF? {
-        guard TextUtil.validID(String(appID)) != nil, bytes.count <= 8 * 1024 * 1024, let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("AppID 或 Steam 配置无效 / Invalid AppID or Steam configuration") }
+        guard TextUtil.validID(String(appID)) != nil, bytes.count <= 8 * 1024 * 1024, let text = String(data: bytes, encoding: .utf8) else { throw AppFailure("Invalid AppID or Steam configuration") }
         var node = try VDF.parse(text)
         for (index, key) in path.enumerated() { node = try child(node, key: key, required: index < 4) }
         let matches = node.entries.filter { $0.key == String(appID) }
-        guard matches.count <= 1, matches.isEmpty || matches[0].children != nil else { throw AppFailure("此 AppID 的兼容性设置重复或无效 / Duplicate or invalid app compatibility setting") }
+        guard matches.count <= 1, matches.isEmpty || matches[0].children != nil else { throw AppFailure("Duplicate or invalid app compatibility setting") }
         return matches.first?.children
     }
     static func selectedTool(_ data: Data?, appID: Int) -> String? {
@@ -70,10 +70,10 @@ public enum SteamCompatibility {
     }
     /// An explicit backend choice changes only the default, never per-game mappings.
     public static func chooseDefault(paths: AppPaths, tool: String, requireIdle: () throws -> Void = {
-        guard !SteamProcesses.isRunning else { throw AppFailure("请退出 Steam 后继续 / Quit Steam to continue") }
+        guard !SteamProcesses.isRunning else { throw AppFailure("Quit Steam to continue") }
     }) throws {
         try requireIdle()
-        guard try tools(paths: paths).contains(where: { $0.id == tool }) else { throw AppFailure("兼容层尚未就绪 / Translation backend is not ready") }
+        guard try tools(paths: paths).contains(where: { $0.id == tool }) else { throw AppFailure("Translation backend is not ready") }
         let file = paths.steam.appendingPathComponent("config/config.vdf")
         let before = FileStore.fm.fileExists(atPath: file.path) ? try FileStore.read(file) : nil
         if let before, try globalTool(before) == tool { return }
@@ -82,7 +82,7 @@ public enum SteamCompatibility {
     }
     public static func edit(_ bytes: Data, appID: Int, tool: String?) throws -> Data {
         _ = try mapping(bytes, appID: appID)
-        guard tool == nil || tool == "" || validTool(tool!) else { throw AppFailure("运行器标识无效 / Invalid compatibility tool identifier") }
+        guard tool == nil || tool == "" || validTool(tool!) else { throw AppFailure("Invalid compatibility tool identifier") }
         var doc = try VDF.parse(String(decoding: bytes, as: UTF8.self))
         func change(_ node: inout VDF, depth: Int) throws {
             if depth == path.count {
@@ -101,7 +101,7 @@ public enum SteamCompatibility {
     }
     @discardableResult public static func save(paths: AppPaths, appID: Int, tool: String?, requireIdle: () throws -> Void = GameContainers.requireIdle) throws -> BackupRecord {
         try requireIdle()
-        if let tool, !tool.isEmpty { guard try tools(paths: paths).contains(where: { $0.id == tool }) else { throw AppFailure("所选 Windows 运行器尚未安装 / Selected Windows compatibility tool is not installed") } }
+        if let tool, !tool.isEmpty { guard try tools(paths: paths).contains(where: { $0.id == tool }) else { throw AppFailure("Selected Windows compatibility tool is not installed") } }
         let file = paths.steam.appendingPathComponent("config/config.vdf"), before = try FileStore.read(file)
         let after = try edit(before, appID: appID, tool: tool)
         let manual = try AutomaticCompatibility.manualChange(paths: paths, appID: appID)

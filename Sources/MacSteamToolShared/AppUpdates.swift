@@ -38,9 +38,9 @@ public struct SignedUpdate: Codable, Sendable {
     public var signature: Data
     public init(payload: Data, signature: Data) { self.payload = payload; self.signature = signature }
     public func verified(publicKey: Data) throws -> UpdateRelease {
-        guard payload.count <= 64 * 1024, try Curve25519.Signing.PublicKey(rawRepresentation: publicKey).isValidSignature(signature, for: payload) else { throw AppFailure("更新签名无效 / Invalid update signature") }
+        guard payload.count <= 64 * 1024, try Curve25519.Signing.PublicKey(rawRepresentation: publicKey).isValidSignature(signature, for: payload) else { throw AppFailure("Invalid update signature") }
         let release = try JSONDecoder().decode(UpdateRelease.self, from: payload)
-        guard release.build > 0, release.size > 0, release.size <= 256 * 1024 * 1024, release.sha256.count == 64, release.sha256.allSatisfy({ $0.isASCII && $0.isHexDigit }), !release.version.isEmpty, release.version.count < 50, release.notes.count < 16000 else { throw AppFailure("更新元数据无效 / Invalid update metadata") }
+        guard release.build > 0, release.size > 0, release.size <= 256 * 1024 * 1024, release.sha256.count == 64, release.sha256.allSatisfy({ $0.isASCII && $0.isHexDigit }), !release.version.isEmpty, release.version.count < 50, release.notes.count < 16000 else { throw AppFailure("Invalid update metadata") }
         return release
     }
 }
@@ -84,34 +84,34 @@ public enum AppUpdates {
             && release.minimumOS <= ProcessInfo.processInfo.operatingSystemVersion.majorVersion
     }
     public static func publicKey(bundle: Bundle = .main) throws -> Data {
-        guard let path = bundle.url(forResource: "UpdatePublicKey", withExtension: "txt"), let key = Data(base64Encoded: try FileStore.text(path).trimmingCharacters(in: .whitespacesAndNewlines)), key.count == 32 else { throw AppFailure("缺少更新公钥 / Update public key missing") }; return key
+        guard let path = bundle.url(forResource: "UpdatePublicKey", withExtension: "txt"), let key = Data(base64Encoded: try FileStore.text(path).trimmingCharacters(in: .whitespacesAndNewlines)), key.count == 32 else { throw AppFailure("Update public key missing") }; return key
     }
     public static func check(feed: URL, publicKey: Data, currentBuild: Int, allowFile: Bool = false, edition: UpdateEdition = .standard) async throws -> (SignedUpdate, UpdateRelease)? {
         let data: Data
         if feed.isFileURL && allowFile { data = try FileStore.read(feed) } else {
-            guard feed.scheme == "https", feed.user == nil, feed.password == nil else { throw AppFailure("更新源需要 HTTPS / Update feed requires HTTPS") }
+            guard feed.scheme == "https", feed.user == nil, feed.password == nil else { throw AppFailure("Update feed requires HTTPS") }
             data = try await HTTP.get(feed, limit: 100 * 1024)
         }
-        guard data.count <= 100 * 1024 else { throw AppFailure("更新元数据过大 / Update metadata too large") }
+        guard data.count <= 100 * 1024 else { throw AppFailure("Update metadata too large") }
         let envelope = try JSONDecoder().decode(SignedUpdate.self, from: data), release = try envelope.verified(publicKey: publicKey)
-        guard compatible(release, edition: edition) else { throw AppFailure("更新不兼容此 Mac / Update does not support this Mac") }
+        guard compatible(release, edition: edition) else { throw AppFailure("Update does not support this Mac") }
         return release.build > currentBuild ? (envelope, release) : nil
     }
     public static func prepare(_ envelope: SignedUpdate, publicKey: Data, archive supplied: URL? = nil, staging: URL, currentBuild: Int, mirror: String? = nil, edition: UpdateEdition = .standard) async throws -> PreparedUpdate {
         let release = try envelope.verified(publicKey: publicKey)
-        guard release.build > currentBuild, compatible(release, edition: edition) else { throw AppFailure("更新版本过旧或不兼容 / Update is older or incompatible") }
+        guard release.build > currentBuild, compatible(release, edition: edition) else { throw AppFailure("Update is older or incompatible") }
         let bytes: Data
         if let supplied { bytes = try FileStore.read(supplied) }
-        else { guard let url = URL(string: release.url), url.scheme == "https" else { throw AppFailure("更新包需要 HTTPS / Update archive requires HTTPS") }; var downloaded: Data?, lastError: Error = AppFailure("下载失败 / Download failed")
+        else { guard let url = URL(string: release.url), url.scheme == "https" else { throw AppFailure("Update archive requires HTTPS") }; var downloaded: Data?, lastError: Error = AppFailure("Download failed")
             for candidate in DownloadMirrors.candidates(url, preferred: mirror) {
                 do {
                     let data = try await HTTP.get(candidate, limit: 256 * 1024 * 1024, timeout: 120)
-                    guard data.count == release.size, FileStore.hash(data) == release.sha256.lowercased() else { throw AppFailure("更新包摘要不符 / Update digest mismatch") }
+                    guard data.count == release.size, FileStore.hash(data) == release.sha256.lowercased() else { throw AppFailure("Update digest mismatch") }
                     downloaded = data; break
                 } catch { if Task.isCancelled { throw CancellationError() }; lastError = error }
             }
             guard let downloaded else { throw lastError }; bytes = downloaded }
-        guard bytes.count == release.size, FileStore.hash(bytes) == release.sha256.lowercased() else { throw AppFailure("更新包摘要或大小不符 / Update archive digest or size mismatch") }
+        guard bytes.count == release.size, FileStore.hash(bytes) == release.sha256.lowercased() else { throw AppFailure("Update archive digest or size mismatch") }
         let folder = staging.appendingPathComponent(UUID().uuidString)
         try FileStore.fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         do {
@@ -120,19 +120,19 @@ public enum AppUpdates {
             var bundleName: String?
             for e in entries {
                 let components = e.path.split(separator: "/", omittingEmptySubsequences: false)
-                guard e.type != .symlink, !e.path.hasPrefix("/"), !e.path.contains("\\"), !e.path.contains("\0"), !components.contains(".."), !components.contains("."), !components.dropLast().contains(""), seen.insert(e.path.precomposedStringWithCanonicalMapping.lowercased()).inserted else { throw AppFailure("更新 ZIP 路径不安全或重复 / Unsafe or duplicate update ZIP path") }
+                guard e.type != .symlink, !e.path.hasPrefix("/"), !e.path.contains("\\"), !e.path.contains("\0"), !components.contains(".."), !components.contains("."), !components.dropLast().contains(""), seen.insert(e.path.precomposedStringWithCanonicalMapping.lowercased()).inserted else { throw AppFailure("Unsafe or duplicate update ZIP path") }
                 total += UInt64(e.uncompressedSize)
-                guard total <= 1024 * 1024 * 1024, entries.count <= 30000 else { throw AppFailure("更新解压超过限制 / Update extraction limit exceeded") }
+                guard total <= 1024 * 1024 * 1024, entries.count <= 30000 else { throw AppFailure("Update extraction limit exceeded") }
                 let top = String(components.first ?? "")
                 if top == "__MACOSX" { continue }
-                guard edition.bundles[top] != nil, bundleName == nil || bundleName == top else { throw AppFailure("更新包只能包含一个 MacSteamTool 应用 / Unexpected update archive root") }
+                guard edition.bundles[top] != nil, bundleName == nil || bundleName == top else { throw AppFailure("Unexpected update archive root") }
                 bundleName = top
             }
-            guard let bundleName, let executable = edition.bundles[bundleName] else { throw AppFailure("更新包缺少应用 / Application missing from update archive") }
+            guard let bundleName, let executable = edition.bundles[bundleName] else { throw AppFailure("Application missing from update archive") }
             for e in entries where !e.path.hasPrefix("__MACOSX/") && !e.path.split(separator: "/").contains(where: { $0.hasPrefix("._") }) {
                 try Task.checkCancellation()
                 let crc = try archive.extract(e, to: folder.appendingPathComponent(e.path))
-                guard crc == e.checksum else { throw AppFailure("更新 CRC 不匹配 / Update CRC mismatch") }
+                guard crc == e.checksum else { throw AppFailure("Update CRC mismatch") }
             }
             let app = folder.appendingPathComponent(bundleName)
             try await validate(app, build: release.build, version: release.version, expectedExecutable: executable, edition: edition)
@@ -148,9 +148,9 @@ public enum AppUpdates {
                 ((identifier == bundleID && executable == "MacSteamTool") || identifier == "dev.fluentsteam.mac")),
               expectedExecutable == nil || expectedExecutable == executable,
               let n = Int(info["CFBundleVersion"] as? String ?? ""), build == nil || n == build,
-              version == nil || info["CFBundleShortVersionString"] as? String == version else { throw AppFailure("应用标识或版本不匹配 / Application identity or version mismatch") }
+              version == nil || info["CFBundleShortVersionString"] as? String == version else { throw AppFailure("Application identity or version mismatch") }
         let (code, diagnostic) = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/codesign"), ["--verify", "--deep", "--strict", "--verbose=4", app.path])
-        guard code == 0 else { throw AppFailure("应用代码签名校验失败 / Application code signature verification failed: \(diagnostic.suffix(1500))") }
+        guard code == 0 else { throw AppFailure("Application code signature verification failed: \(diagnostic.suffix(1500))") }
         let macOS = app.appendingPathComponent("Contents/MacOS")
         var binaries = [executable]
         for helper in ["MacSteamToolUpdater", "MacSteamToolWorker", "MacSteamToolRuntime"] {
@@ -161,7 +161,7 @@ public enum AppUpdates {
         for binary in binaries {
             let file = macOS.appendingPathComponent(binary)
             guard try containsNativeSlice(file) else {
-                throw AppFailure("更新组件缺少 \(architecture) 架构 / Missing \(architecture) slice: \(binary)")
+                throw AppFailure("Update component is missing the \(architecture) slice: \(binary)")
             }
         }
     }
@@ -192,7 +192,7 @@ public enum AppUpdates {
     }
     public static func treeHash(_ folder: URL) throws -> String {
         let root = folder.standardizedFileURL
-        guard root.resolvingSymlinksInPath() == root else { throw AppFailure("更新路径包含符号链接 / Update path contains a symlink") }
+        guard root.resolvingSymlinksInPath() == root else { throw AppFailure("Update path contains a symlink") }
         var hash = SHA256()
         func visit(_ directory: URL, relative: String) throws {
             for name in try FileStore.fm.contentsOfDirectory(atPath: directory.path).sorted() {
@@ -203,7 +203,7 @@ public enum AppUpdates {
                     hash.update(data: Data(path.utf8)); hash.update(data: Data([0]))
                     hash.update(data: Data("\((attrs[.posixPermissions] as? NSNumber)?.intValue ?? 0):".utf8))
                     hash.update(data: SHA256.hash(data: try FileStore.read(file)).withUnsafeBytes { Data($0) })
-                } else { throw AppFailure("更新应用内包含链接或特殊文件 / Update contains links or special files") }
+                } else { throw AppFailure("Update contains links or special files") }
             }
         }
         try visit(root, relative: "")
@@ -212,27 +212,27 @@ public enum AppUpdates {
     /// Run by a copied helper after the GUI exits. Rollback stays next to the application.
     public static func install(_ plan: UpdateInstallPlan) async throws -> URL {
         let target = plan.target.standardizedFileURL, parent = target.deletingLastPathComponent()
-        guard target.pathExtension == "app", target != plan.source.standardizedFileURL, FileStore.fm.isWritableFile(atPath: parent.path), plan.parentPID >= 0 else { throw AppFailure("更新目标不可写 / Update target is not writable") }
+        guard target.pathExtension == "app", target != plan.source.standardizedFileURL, FileStore.fm.isWritableFile(atPath: parent.path), plan.parentPID >= 0 else { throw AppFailure("Update target is not writable") }
         let lock = parent.appendingPathComponent(".fluent-update.lock")
         let fd = open(lock.path, O_CREAT | O_RDWR | O_NOFOLLOW, 0o600)
-        guard fd >= 0 else { throw AppFailure("无法锁定更新目录 / Cannot lock update folder") }
+        guard fd >= 0 else { throw AppFailure("Cannot lock update folder") }
         defer { flock(fd, LOCK_UN); close(fd) }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw AppFailure("另一更新正在进行 / Another update is active") }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw AppFailure("Another update is active") }
         for _ in 0..<120 where plan.parentPID > 0 && kill(plan.parentPID, 0) == 0 { try await Task.sleep(for: .milliseconds(500)) }
-        guard plan.parentPID == 0 || kill(plan.parentPID, 0) != 0 else { throw AppFailure("应用仍在运行，未替换 / Application is still running; replacement cancelled") }
-        guard try treeHash(target) == plan.expectedTarget, try treeHash(plan.source) == plan.expectedSource else { throw AppFailure("更新文件已变更，未替换 / Update files changed; replacement cancelled") }
+        guard plan.parentPID == 0 || kill(plan.parentPID, 0) != 0 else { throw AppFailure("Application is still running; replacement cancelled") }
+        guard try treeHash(target) == plan.expectedTarget, try treeHash(plan.source) == plan.expectedSource else { throw AppFailure("Update files changed; replacement cancelled") }
         let edition = plan.edition ?? .standard
         try await validate(target, edition: edition); try await validate(plan.source, build: plan.build, edition: edition)
         let token = UUID().uuidString, candidate = parent.appendingPathComponent(".fluent-update-\(token).app"), backup = parent.appendingPathComponent("MacSteamTool.before-\(token).app")
         var keepCandidate = false
         defer { if !keepCandidate { try? FileStore.fm.removeItem(at: candidate) } }
         try FileStore.fm.copyItem(at: plan.source, to: candidate)
-        guard try treeHash(candidate) == plan.expectedSource else { throw AppFailure("更新复制校验失败 / Update copy verification failed") }
+        guard try treeHash(candidate) == plan.expectedSource else { throw AppFailure("Update copy verification failed") }
         // Atomic exchange keeps the installed app present even if the helper crashes.
         guard renamex_np(candidate.path, target.path, UInt32(RENAME_SWAP)) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         do { try await validate(target, build: plan.build, edition: edition); try FileStore.fm.moveItem(at: candidate, to: backup) }
         catch {
-            guard renamex_np(candidate.path, target.path, UInt32(RENAME_SWAP)) == 0 else { keepCandidate = true; throw AppFailure("更新回滚失败，原应用保留在 \(candidate.path) / Rollback failed; original app retained") }
+            guard renamex_np(candidate.path, target.path, UInt32(RENAME_SWAP)) == 0 else { keepCandidate = true; throw AppFailure("Rollback failed; original app retained at \(candidate.path)") }
             throw error
         }
         return backup

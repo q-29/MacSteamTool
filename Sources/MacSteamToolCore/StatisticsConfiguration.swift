@@ -12,7 +12,7 @@ public struct StatisticsConfiguration: Equatable, Sendable {
 
     private static func object(_ data: Data) throws -> [String: Any] {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw AppFailure("统计配置损坏 / Invalid statistics configuration")
+            throw AppFailure("Invalid statistics configuration")
         }
         return json
     }
@@ -32,10 +32,10 @@ public struct StatisticsConfiguration: Equatable, Sendable {
 
     var appIDs: [Int] {
         get throws {
-            let parts = statsApps.split { $0.isWhitespace || $0 == "," || $0 == "，" }
+            let parts = statsApps.split { $0.isWhitespace || $0 == "," || $0 == "\u{FF0C}" }
             let ids = parts.compactMap { TextUtil.validID(String($0)) }
             guard ids.count == parts.count, ids.count <= 4096 else {
-                throw AppFailure("统计 AppID 列表无效 / Invalid statistics AppID list")
+                throw AppFailure("Invalid statistics AppID list")
             }
             return Array(Set(ids)).sorted()
         }
@@ -44,7 +44,7 @@ public struct StatisticsConfiguration: Equatable, Sendable {
     public func save(paths: AppPaths) throws {
         let ids = try appIDs
         guard !(syncAchievements || syncPlaytime) || !ids.isEmpty else {
-            throw AppFailure("请选择需要记录统计的 AppID / Select AppIDs to track")
+            throw AppFailure("Select AppIDs to track")
         }
         var json = try source.map(Self.object) ?? [:]
         json["enabled"] = false
@@ -54,7 +54,7 @@ public struct StatisticsConfiguration: Equatable, Sendable {
         json["stats_sync_enabled"] = syncAchievements || syncPlaytime
         let data = try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
         let file = Self.url(paths)
-        try FileTransaction(backupRoot: paths.backups).apply([(file, data)], reason: "更新游戏统计设置",
+        try FileTransaction(backupRoot: paths.backups).apply([(file, data)], reason: "Update game statistics settings",
             expectations: [file: source.map(FileStore.hash) ?? "missing"])
     }
 
@@ -72,7 +72,7 @@ public struct StatisticsConfiguration: Equatable, Sendable {
         let old = try FileStore.read(file)
         let new = try disablingLegacySaveRedirection(in: old)
         guard new != old else { return false }
-        try FileTransaction(backupRoot: paths.backups).apply([(file, new)], reason: "停用旧版存档接管",
+        try FileTransaction(backupRoot: paths.backups).apply([(file, new)], reason: "Disable legacy save takeover",
             expectations: [file: FileStore.hash(old)])
         return true
     }

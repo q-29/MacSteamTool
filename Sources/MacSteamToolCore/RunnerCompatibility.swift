@@ -43,13 +43,13 @@ private struct WineGraphicsDriver: GraphicsDriver {
         guard renderer != .wined3d else { return }
         let overlay = runner.appendingPathComponent("lib/renderers/\(directory)")
         guard FileStore.fm.fileExists(atPath: overlay.appendingPathComponent("x86_64-windows/d3d11.dll").path) else {
-            throw AppFailure("\(renderer.name) 组件缺失，请在运行环境中更新 Wine / Update Wine to install \(renderer.name)")
+            throw AppFailure("Update Wine to install \(renderer.name)")
         }
         environment["WINEDLLPATH_PREPEND"] = overlay.path
         if renderer == .d3dmetal {
             let library = runner.appendingPathComponent(metal4 ? "lib/external/d3dmetal4/libd3dshared.dylib" : "lib/external/libd3dshared.dylib")
             if metal4 { environment["D3DM_MTL4"] = "0" }
-            guard FileStore.fm.fileExists(atPath: library.path) else { throw AppFailure("D3DMetal 组件不完整 / Incomplete D3DMetal runtime") }
+            guard FileStore.fm.fileExists(atPath: library.path) else { throw AppFailure("Incomplete D3DMetal runtime") }
             environment["CX_APPLEGPTK_LIBD3DSHARED_PATH"] = library.path
         }
     }
@@ -130,30 +130,30 @@ public struct RunnerCompatibility: Sendable {
 
     public func options(for renderer: GraphicsRenderer) -> [CompatibilityOption] {
         var options = [
-            CompatibilityOption("CX_GRAPHICS_BACKEND", "图形后端", "Graphics backend",
+            CompatibilityOption("CX_GRAPHICS_BACKEND", "Graphics backend", "Graphics backend",
                                 choices: renderers.map(\.rawValue), initial: "auto"),
-            CompatibilityOption("NOTPROTON_RETINA", "高分辨率模式", "High Resolution"),
-            CompatibilityOption("WINEMSYNC", "MSync 同步", "MSync", initial: isWine ? "1" : "0"),
-            CompatibilityOption("MTL_HUD_ENABLED", "Metal 性能监视器", "Metal performance HUD")
+            CompatibilityOption("NOTPROTON_RETINA", "High Resolution", "High Resolution"),
+            CompatibilityOption("WINEMSYNC", "MSync", "MSync", initial: isWine ? "1" : "0"),
+            CompatibilityOption("MTL_HUD_ENABLED", "Metal performance HUD", "Metal performance HUD")
         ]
         if renderer == .dxmt || renderer == .automatic {
             options += [
-                CompatibilityOption("DXMT_ENABLE_NVEXT", "DLSS（DXMT）", "DLSS (DXMT)"),
-                CompatibilityOption("dxmt-scale", "MetalFX 空间放大倍率", "MetalFX spatial upscaling",
+                CompatibilityOption("DXMT_ENABLE_NVEXT", "DLSS (DXMT)", "DLSS (DXMT)"),
+                CompatibilityOption("dxmt-scale", "MetalFX spatial upscaling", "MetalFX spatial upscaling",
                                     choices: ["", "1.5", "1.72", "2.0", "3.0"], initial: "",
                                     clause: "d3d11.metalSpatialUpscaleFactor", enableKey: "DXMT_METALFX_SPATIAL_SWAPCHAIN"),
-                CompatibilityOption("dxmt-fps", "DXMT 帧率上限", "DXMT frame rate limit",
+                CompatibilityOption("dxmt-fps", "DXMT frame rate limit", "DXMT frame rate limit",
                                     choices: ["", "30", "40", "60", "120", "144"], initial: "", clause: "d3d11.preferredMaxFrameRate")
             ]
         }
         if !fex && (renderer == .d3dmetal || renderer == .automatic) {
-            options.append(CompatibilityOption("D3DM_ENABLE_METALFX", "DLSS（D3DMetal）", "DLSS (D3DMetal)"))
+            options.append(CompatibilityOption("D3DM_ENABLE_METALFX", "DLSS (D3DMetal)", "DLSS (D3DMetal)"))
         }
-        options.append(fex ? CompatibilityOption("FEX_X87REDUCEDPRECISION", "降低 x87 精度", "Reduced x87 precision", initial: "1")
-                           : CompatibilityOption("ROSETTA_ADVERTISE_AVX", "向游戏报告 AVX2 支持", "Advertise AVX2 to games", initial: "1"))
+        options.append(fex ? CompatibilityOption("FEX_X87REDUCEDPRECISION", "Reduced x87 precision", "Reduced x87 precision", initial: "1")
+                           : CompatibilityOption("ROSETTA_ADVERTISE_AVX", "Advertise AVX2 to games", "Advertise AVX2 to games", initial: "1"))
         options += [
-            CompatibilityOption("NOTPROTON_RAW_CONTROLLERS", "让游戏直接读取控制器", "Let games read controllers directly"),
-            CompatibilityOption("NOTPROTON_DISABLE_HIDRAW", "停用 hidraw", "Disable hidraw")
+            CompatibilityOption("NOTPROTON_RAW_CONTROLLERS", "Let games read controllers directly", "Let games read controllers directly"),
+            CompatibilityOption("NOTPROTON_DISABLE_HIDRAW", "Disable hidraw", "Disable hidraw")
         ]
         return options
     }
@@ -172,11 +172,11 @@ public struct RunnerCompatibility: Sendable {
         let renderer = values["CX_GRAPHICS_BACKEND"].flatMap(GraphicsRenderer.init(rawValue:)) ?? .automatic
         guard let current = options(for: renderer).first(where: { $0.id == option.id }),
               (current.choices ?? ["0", "1"]).contains(value) else {
-            throw AppFailure("当前运行器或图形后端不支持此设置 / Setting unavailable for the current backend")
+            throw AppFailure("Setting unavailable for the current backend")
         }
         current.apply(value, to: &values)
         let text = values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)\n" }.joined()
-        guard text.utf8.count <= 1024 else { throw AppFailure("兼容性设置超过运行器的读取上限 / Compatibility defaults exceed the runner file limit") }
+        guard text.utf8.count <= 1024 else { throw AppFailure("Compatibility defaults exceed the runner file limit") }
         try FileStore.write(Data(text.utf8), to: buildDefaults ?? family)
     }
 

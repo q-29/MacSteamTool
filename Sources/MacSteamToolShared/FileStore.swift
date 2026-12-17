@@ -38,12 +38,12 @@ public enum FileStore {
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? handle.close() }
         var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw AppFailure("只能读取普通文件 / Only regular files can be read：\(url.lastPathComponent)") }
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw AppFailure("Only regular files can be read: \(url.lastPathComponent)") }
         let limit = 256 * 1024 * 1024
-        guard info.st_size <= limit else { throw AppFailure("文件过大 / File exceeds the size limit：\(url.lastPathComponent)") }
+        guard info.st_size <= limit else { throw AppFailure("File exceeds the size limit: \(url.lastPathComponent)") }
         var data = Data()
         while let part = try handle.read(upToCount: 1_048_576), !part.isEmpty {
-            guard data.count + part.count <= limit else { throw AppFailure("文件读取超过大小限制 / Read exceeded the file size limit") }; data.append(part)
+            guard data.count + part.count <= limit else { throw AppFailure("Read exceeded the file size limit") }; data.append(part)
         }
         return data
     }
@@ -53,12 +53,12 @@ public enum FileStore {
         return "\(url.path):\(info.st_ino):\(info.st_size):\(info.st_mtimespec.tv_sec):\(info.st_mtimespec.tv_nsec)"
     }
     public static func text(_ url: URL) throws -> String {
-        guard let text = String(data: try read(url), encoding: .utf8) else { throw AppFailure("文件不是 UTF-8 / File is not UTF-8：\(url.lastPathComponent)") }; return text
+        guard let text = String(data: try read(url), encoding: .utf8) else { throw AppFailure("File is not UTF-8: \(url.lastPathComponent)") }; return text
     }
     public static func hash(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
     public static func write(_ data: Data, to url: URL) throws {
         try mkdir(url.deletingLastPathComponent())
-        guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { throw AppFailure("拒绝覆盖符号链接 / Refusing to overwrite a symbolic link：\(url.lastPathComponent)") }
+        guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { throw AppFailure("Refusing to overwrite a symbolic link: \(url.lastPathComponent)") }
         try data.write(to: url, options: .atomic)
     }
     public static func json<T: Encodable>(_ value: T, to url: URL) throws {

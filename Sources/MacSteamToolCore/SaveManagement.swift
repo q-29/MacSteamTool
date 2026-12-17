@@ -52,21 +52,21 @@ public enum SaveManagerStore {
     public static func load(paths: AppPaths) throws -> SaveManagerState {
         guard FileStore.fm.fileExists(atPath: url(paths).path) else { return .init() }
         let state = try FileStore.decode(SaveManagerState.self, at: url(paths))
-        guard state.version == 1 else { throw AppFailure("不支持的存档管理配置版本 / Unsupported save manager state version") }
+        guard state.version == 1 else { throw AppFailure("Unsupported save manager state version") }
         return state
     }
     public static func saveOptions(_ options: GameSaveOptions, appID: Int, paths: AppPaths) throws {
-        guard TextUtil.validID(String(appID)) != nil else { throw AppFailure("无效 AppID / Invalid AppID") }
+        guard TextUtil.validID(String(appID)) != nil else { throw AppFailure("Invalid AppID") }
         var clean = options
         clean.customFolders = Array(Set(options.customFolders)).sorted()
         for path in clean.customFolders + (clean.backupDirectory.isEmpty ? [] : [clean.backupDirectory]) {
-            guard SaveManagement.isSpecificAbsoluteFolder(path) else { throw AppFailure("请选择具体的绝对目录路径，不可选择整个磁盘根目录 / Select a specific absolute folder, not the disk root") }
+            guard SaveManagement.isSpecificAbsoluteFolder(path) else { throw AppFailure("Select a specific absolute folder, not the disk root") }
         }
         try update(paths: paths) { $0.games[String(appID)] = clean }
     }
     public static func recordBackup(_ backup: GameSaveBackup, paths: AppPaths) throws {
         guard TextUtil.validID(String(backup.appID)) != nil, backup.fileCount >= 0,
-              backup.source.hasPrefix("/"), backup.directory.hasPrefix("/") else { throw AppFailure("无效备份记录 / Invalid backup record") }
+              backup.source.hasPrefix("/"), backup.directory.hasPrefix("/") else { throw AppFailure("Invalid backup record") }
         try update(paths: paths) { state in
             state.backups.removeAll { $0.directory == backup.directory }
             state.backups.append(backup)
@@ -83,9 +83,9 @@ public enum SaveManagerStore {
         let file = url(paths)
         let old = FileStore.fm.fileExists(atPath: file.path) ? try FileStore.read(file) : nil
         var state = try old.map { try JSONDecoder().decode(SaveManagerState.self, from: $0) } ?? .init()
-        guard state.version == 1 else { throw AppFailure("不支持的存档管理配置版本 / Unsupported save manager state version") }
+        guard state.version == 1 else { throw AppFailure("Unsupported save manager state version") }
         try mutation(&state)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileTransaction(backupRoot: paths.backups).apply([(file, try encoder.encode(state))], reason: "存档管理设置 / Save manager settings", expectations: [file: old.map(FileStore.hash) ?? "missing"])
+        try FileTransaction(backupRoot: paths.backups).apply([(file, try encoder.encode(state))], reason: "Save manager settings", expectations: [file: old.map(FileStore.hash) ?? "missing"])
     }
 }

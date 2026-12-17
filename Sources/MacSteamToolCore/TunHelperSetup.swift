@@ -14,7 +14,7 @@ public enum TunHelperSetup {
     }
     public static func installScript(helper: URL, plist: URL, helperHash: String, plistHash: String) throws -> String {
         func validHash(_ hash: String) -> Bool { hash.count == 64 && hash.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) } }
-        guard helper.isFileURL, plist.isFileURL, !helper.path.contains("\0"), !plist.path.contains("\0"), validHash(helperHash), validHash(plistHash) else { throw AppFailure("无效的网卡助手安装文件 / Invalid TUN helper assets") }
+        guard helper.isFileURL, plist.isFileURL, !helper.path.contains("\0"), !plist.path.contains("\0"), validHash(helperHash), validHash(plistHash) else { throw AppFailure("Invalid TUN helper assets") }
         return """
         set -eu
         export PATH=/usr/bin:/bin:/usr/sbin:/sbin

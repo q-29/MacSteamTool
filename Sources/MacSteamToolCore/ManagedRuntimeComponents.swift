@@ -16,7 +16,7 @@ public enum ManagedRuntimeComponents {
     /// The initial one-click track uses the versions exercised with our adapter.
     public static let versions = ["macsteam": "0.8.2", "notproton": "1.2.3"]
     public static func prepare(provider: String, paths: AppPaths, localApplication: URL? = nil, application: URL? = nil) async throws -> ManagedRuntimeComponent {
-        guard let version = versions[provider] else { throw AppFailure("未知组件 / Unknown component") }
+        guard let version = versions[provider] else { throw AppFailure("Unknown component") }
         let folder = paths.data.appendingPathComponent("Components/\(provider)/\(version)")
         if let application, localApplication == nil {
             return try prepareBundled(provider: provider, paths: paths, application: application)
@@ -24,7 +24,7 @@ public enum ManagedRuntimeComponents {
         // Legacy import is explicit. Never discover or download either manager
         // when an internal component is missing.
         guard let localApplication else {
-            throw AppFailure("应用内组件缺失，请安装完整版本 / Internal components missing; install the complete MacSteamTool app")
+            throw AppFailure("Internal components missing; install the complete MacSteamTool app")
         }
         let application = localApplication
         let source = "Explicit legacy import: \(localApplication.lastPathComponent)"
@@ -66,7 +66,7 @@ public enum ManagedRuntimeComponents {
     }
     private static func prepareEmbedded(provider: String, version: String, paths: AppPaths, embedded: URL, cacheName: String) throws -> ManagedRuntimeComponent {
         guard var component = try? FileStore.decode(ManagedRuntimeComponent.self, at: embedded.appendingPathComponent("component.json")), component.provider == provider, component.version == version else {
-            throw AppFailure("应用内缺少 \(provider) 组件，请安装完整版本 / Bundled component missing; install the complete app")
+            throw AppFailure("Bundled \(provider) component missing; install the complete app")
         }
         component.root = embedded; try validate(component)
         let target = paths.data.appendingPathComponent("Components/\(provider)/\(cacheName)")
@@ -86,14 +86,14 @@ public enum ManagedRuntimeComponents {
         try validate(component); return component
     }
     public static func inventory(_ root: URL) throws -> [String: String] {
-        guard let walk = FileStore.fm.enumerator(atPath: root.path) else { throw AppFailure("组件目录不存在 / Component folder missing") }
+        guard let walk = FileStore.fm.enumerator(atPath: root.path) else { throw AppFailure("Component folder missing") }
         var files: [String: String] = [:]
         // DirectoryEnumerator's URL form can expand /var to /private/var.
         // Use its relative names so moving a stage cannot change receipt keys.
         for case let relative as String in walk {
             let url = root.appendingPathComponent(relative)
             let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard info.isSymbolicLink != true else { throw AppFailure("组件资源不允许符号链接 / Component resources must not contain symlinks") }
+            guard info.isSymbolicLink != true else { throw AppFailure("Component resources must not contain symlinks") }
             if info.isRegularFile == true, relative != "component.json" {
                 files[relative] = FileStore.hash(try FileStore.read(url))
             }
@@ -103,6 +103,6 @@ public enum ManagedRuntimeComponents {
     public static func validate(_ component: ManagedRuntimeComponent) throws {
         let actual = try inventory(component.root)
         let changed = Set(actual.keys).union(component.files.keys).filter { actual[$0] != component.files[$0] }.sorted()
-        guard !component.files.isEmpty, changed.isEmpty else { throw AppFailure("\(component.provider) 组件校验失败，请重新安装完整应用 / Component integrity failed: \(changed.prefix(4).joined(separator: ", "))") }
+        guard !component.files.isEmpty, changed.isEmpty else { throw AppFailure("\(component.provider) component integrity failed: \(changed.prefix(4).joined(separator: ", "))") }
     }
 }
