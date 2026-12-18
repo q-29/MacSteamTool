@@ -11,6 +11,8 @@ struct FreeRuntimeHealthPanel: View {
     @ViewState<Bool> private var showCache = false
     @ViewState<Bool> private var recheck = false
     @ViewState<String> private var copied = ""
+    @ViewState<[WineRuntimeRollback]> private var previous: [WineRuntimeRollback] = []
+    @ViewState<WineRuntimeRollback?> private var pendingRollback: WineRuntimeRollback?
 
     var body: some View {
         Panel {
@@ -41,6 +43,10 @@ struct FreeRuntimeHealthPanel: View {
                             .buttonStyle(.borderedProminent)
                             .disabled(model.busy || model.steamRunning)
                     }
+                    if !previous.isEmpty {
+                        Divider()
+                        previousRuntimes
+                    }
                 } else {
                     Text(model.tr("Checking runtime files and cached downloads…", "Checking runtime files and cached downloads…"))
                         .font(.caption).foregroundStyle(.secondary)
@@ -59,6 +65,57 @@ struct FreeRuntimeHealthPanel: View {
                 Task { await verify() }
             }
         }
+        .confirmationDialog(model.tr("Roll back Wine runtime?", "Roll back Wine runtime?"),
+                            isPresented: Binding(get: { pendingRollback != nil }, set: { if !$0 { pendingRollback = nil } }),
+                            titleVisibility: .visible, presenting: pendingRollback) { item in
+            Button(model.tr("Roll back to Wine \(item.release)", "Roll back to Wine \(item.release)")) { rollback(item) }
+            Button(model.tr("Cancel", "Cancel"), role: .cancel) { pendingRollback = nil }
+        } message: { _ in
+            Text(model.tr("Steam must be closed. MacSteamTool verifies the saved runtime before switching and keeps the current runtime as a backup.",
+                          "Steam must be closed. MacSteamTool verifies the saved runtime before switching and keeps the current runtime as a backup."))
+        }
+    }
+
+    private var previousRuntimes: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(model.tr("Previous Wine runtimes", "Previous Wine runtimes")).font(.subheadline.bold())
+            Text(model.tr("Switch back if an update causes problems. The current runtime and tool registration are kept as a new backup.",
+                          "Switch back if an update causes problems. The current runtime and tool registration are kept as a new backup."))
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(previous) { item in rollbackRow(item) }
+            if model.steamRunning && previous.contains(where: { $0.ready }) {
+                Text(model.tr("Quit Steam before switching Wine runtimes.", "Quit Steam before switching Wine runtimes."))
+                    .font(.caption).foregroundStyle(Palette.amber)
+            }
+        }
+    }
+
+    private func rollbackRow(_ item: WineRuntimeRollback) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: item.ready ? "clock.arrow.circlepath" : "exclamationmark.triangle.fill")
+                .foregroundStyle(item.ready ? Palette.green : Palette.amber)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("Wine \(item.release)").font(.subheadline)
+                    Pill(text: item.ready ? model.tr("Verified", "Verified") : model.tr("Damaged", "Damaged"),
+                         color: item.ready ? Palette.green : Palette.amber)
+                }
+                Text(rollbackDetail(item)).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            Spacer(minLength: 8)
+            Button(model.tr("Roll back", "Roll back")) { pendingRollback = item }
+                .disabled(!item.ready || model.busy || model.steamRunning)
+        }
+    }
+
+    private func rollbackDetail(_ item: WineRuntimeRollback) -> String {
+        guard item.ready else {
+            return model.tr("Not available", "Not available") + ": " + item.issues.joined(separator: " · ")
+        }
+        let saved = item.date?.formatted(date: .abbreviated, time: .shortened) ?? model.tr("Saved copy", "Saved copy")
+        return "\(saved) · \(item.versionName) · " +
+            model.tr("Health verified. The current runtime is kept as a backup.",
+                     "Health verified. The current runtime is kept as a backup.")
     }
 
     private var overallStatus: FreeRuntimeHealth.Status {
@@ -149,10 +206,24 @@ struct FreeRuntimeHealthPanel: View {
         defer { verifying = false }
         let paths = model.paths
         let resources = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/FreeRuntime")
-        let result = await Task.detached { FreeRuntime.health(paths: paths, resources: resources) }.value
-        health = result
-        if !result.damagedCache.isEmpty { showCache = true }
+        let result = await Task.detached {
+            (FreeRuntime.health(paths: paths, resources: resources), FreeRuntime.rollbackCandidates(paths: paths))
+        }.value
+        health = result.0
+        previous = result.1
+        if !result.0.damagedCache.isEmpty { showCache = true }
         copied = ""
+    }
+
+    private func rollback(_ item: WineRuntimeRollback) {
+        let paths = model.paths
+        pendingRollback = nil
+        recheck = true
+        model.run(model.tr("Roll back Wine runtime", "Roll back Wine runtime"), cancellable: false) {
+            let runtime = try await Task.detached { try FreeRuntime.rollback(paths: paths, to: item) }.value
+            model.log(model.tr("Switched to previous Wine runtime: ", "Switched to previous Wine runtime: ") + runtime.lastPathComponent)
+            model.refresh()
+        }
     }
 
     private func repair() {

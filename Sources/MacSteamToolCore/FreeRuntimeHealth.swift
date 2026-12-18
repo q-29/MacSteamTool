@@ -105,19 +105,13 @@ extension FreeRuntime {
         let fm = FileStore.fm
         let toolFolder = tool(paths), support = root(paths)
         let versionsFolder = support.appendingPathComponent("versions")
-        let versionFolders = FileStore.files(versionsFolder).filter {
-            (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        let versionFolders = (isRealDirectory(versionsFolder) ? FileStore.files(versionsFolder) : []).filter {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]))?.isDirectory == true
+                && (try? $0.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true
         }
         let hasTool = fm.fileExists(atPath: toolFolder.path)
         let installed = hasTool || !versionFolders.isEmpty
-
-        let rootText = (try? FileStore.text(toolFolder.appendingPathComponent("runtime-root")))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let runtimeRoot: URL? = {
-            guard let rootText, !rootText.contains("\n"), rootText.hasPrefix(support.path + "/versions/") else { return nil }
-            let url = URL(fileURLWithPath: rootText)
-            return fm.fileExists(atPath: url.path) ? url : nil
-        }()
+        let runtimeRoot = linkedVersion(tool: toolFolder, versions: versionsFolder)
 
         let runtime: [FreeRuntimeHealth.Item]
         if !installed {
@@ -125,17 +119,45 @@ extension FreeRuntime {
                 .init(id: $0.id, title: $0.title, status: .notInstalled, detail: "MacSteamTool Wine is not installed.")
             }
         } else {
-            runtime = [
-                registrationItem(tool: toolFolder, runtimeRoot: runtimeRoot, defaultsRoot: paths.notProton.path),
-                groupItem(runnerGroup, root: runtimeRoot, files: runnerFiles),
-                groupItem(bridgeGroup, root: runtimeRoot, files: bridgeFiles),
-                groupItem(graphicsGroup, root: runtimeRoot, files: graphicsFiles),
-            ]
+            runtime = runtimeItems(tool: toolFolder, runtimeRoot: runtimeRoot, paths: paths)
         }
         return FreeRuntimeHealth(runtime: runtime, cache: cacheHealth(paths: paths, resources: resources), installed: installed)
     }
 
-    private static func registrationItem(tool: URL, runtimeRoot: URL?, defaultsRoot: String) -> FreeRuntimeHealth.Item {
+    static func runtimeItems(tool: URL, runtimeRoot: URL?, paths: AppPaths, checkDefaultsValue: Bool = true) -> [FreeRuntimeHealth.Item] {
+        [
+            registrationItem(tool: tool, runtimeRoot: runtimeRoot, defaultsRoot: paths.notProton.path,
+                             checkDefaultsValue: checkDefaultsValue),
+            groupItem(runnerGroup, root: runtimeRoot, files: runnerFiles),
+            groupItem(bridgeGroup, root: runtimeRoot, files: bridgeFiles),
+            groupItem(graphicsGroup, root: runtimeRoot, files: graphicsFiles),
+        ]
+    }
+
+    static func isRealDirectory(_ url: URL) -> Bool {
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
+        guard let values = try? url.resourceValues(forKeys: keys), values.isDirectory == true,
+              values.isSymbolicLink != true else { return false }
+        return url.resolvingSymlinksInPath().standardizedFileURL == url.standardizedFileURL
+    }
+
+    /// Returns the direct version folder referenced by a tool's runtime-root link.
+    /// Malformed links, symlinked versions folders and paths outside `versions` are ignored.
+    static func linkedVersion(tool: URL, versions: URL) -> URL? {
+        guard isRealDirectory(versions),
+              nonEmptyRegularFile(tool.appendingPathComponent("runtime-root")),
+              let raw = try? FileStore.text(tool.appendingPathComponent("runtime-root")) else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = versions.standardizedFileURL.path
+        guard !text.contains("\n"), !text.contains("\r"), text.hasPrefix(base + "/") else { return nil }
+        let name = String(text.dropFirst(base.count + 1))
+        guard !name.isEmpty, !name.contains("/"), name != ".", name != ".." else { return nil }
+        let candidate = versions.appendingPathComponent(name)
+        guard isRealDirectory(candidate) else { return nil }
+        return candidate
+    }
+
+    private static func registrationItem(tool: URL, runtimeRoot: URL?, defaultsRoot: String, checkDefaultsValue: Bool = true) -> FreeRuntimeHealth.Item {
         let fm = FileStore.fm
         var missing: [String] = []
         if !fm.isExecutableFile(atPath: tool.appendingPathComponent("run").path) { missing.append("run") }
@@ -145,7 +167,7 @@ extension FreeRuntime {
             missing.append(name)
         }
         if (try? FileStore.text(tool.appendingPathComponent("fluent-owner"))) != "fluent-free-v1" { missing.append("fluent-owner") }
-        if (try? FileStore.text(tool.appendingPathComponent("defaults-root"))).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } != defaultsRoot {
+        if checkDefaultsValue, (try? FileStore.text(tool.appendingPathComponent("defaults-root"))).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } != defaultsRoot {
             missing.append("defaults-root (wrong Steam folder)")
         }
         if runtimeRoot == nil { missing.append("runtime-root (invalid version link)") }
@@ -174,7 +196,7 @@ extension FreeRuntime {
         executable ? FileStore.fm.isExecutableFile(atPath: url.path) : nonEmptyRegularFile(url)
     }
 
-    private static func nonEmptyRegularFile(_ url: URL) -> Bool {
+    static func nonEmptyRegularFile(_ url: URL) -> Bool {
         guard let attrs = try? FileStore.fm.attributesOfItem(atPath: url.path),
               (attrs[.type] as? FileAttributeType) == .typeRegular,
               let size = attrs[.size] as? NSNumber, size.int64Value > 0 else { return false }

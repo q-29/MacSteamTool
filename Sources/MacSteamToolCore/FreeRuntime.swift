@@ -41,15 +41,12 @@ public enum FreeRuntime {
     public static func install(paths: AppPaths, resources: URL, archive supplied: URL? = nil, cloudHelper: URL? = nil, installerHome: URL? = nil,
                                steamRunning: @escaping @Sendable () -> Bool = { SteamProcesses.isRunning },
                                progress: @escaping @Sendable (String) async -> Void = { _ in }) async throws {
-        let fm = FileStore.fm, support = root(paths), lock = support.appendingPathComponent("install.lock")
+        let fm = FileStore.fm, support = root(paths)
         try FileStore.mkdir(support)
         // Respect an older installer, while new installations use an OS lock
         // that is released even if the app exits unexpectedly.
-        guard !fm.fileExists(atPath: lock.path) else { throw AppFailure("A legacy runtime installation lock needs inspection: \(lock.path)") }
-        let fd = open(support.appendingPathComponent(".installation-lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw AppFailure("Cannot lock the free runtime") }
+        let fd = try acquireInstallationLock(support)
         defer { flock(fd, LOCK_UN); close(fd) }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw AppFailure("Free runtime installation is already running") }
         let id = UUID().uuidString, version = support.appendingPathComponent("versions/\(release)-\(id)")
         let stagedTool = support.appendingPathComponent("tool-\(id)"), target = tool(paths)
         let backup = support.appendingPathComponent("backups/\(id)")
@@ -137,6 +134,20 @@ public enum FreeRuntime {
     /// Persistent log of `prepare.sh` runs, kept bounded so failed repairs can be inspected.
     public static func installerLogURL(_ paths: AppPaths) -> URL {
         root(paths).appendingPathComponent("install.log")
+    }
+
+    static func acquireInstallationLock(_ support: URL) throws -> Int32 {
+        let legacy = support.appendingPathComponent("install.lock")
+        guard !FileStore.fm.fileExists(atPath: legacy.path) else {
+            throw AppFailure("A legacy runtime installation lock needs inspection: \(legacy.path)")
+        }
+        let fd = open(support.appendingPathComponent(".installation-lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw AppFailure("Cannot lock the free runtime") }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            close(fd)
+            throw AppFailure("Free runtime installation is already running")
+        }
+        return fd
     }
 
     static func recordInstallerRun(paths: AppPaths, status: Int32, output: String) {

@@ -171,6 +171,11 @@ struct StoragePage: View {
                 HStack(spacing: 10) {
                     Button(model.tr("Remove old versions…", "Remove old versions…")) { pending = .staleVersions }
                         .disabled(model.busy || model.steamRunning || removable == 0)
+                    if stale > 0 {
+                        Button(model.tr("Previous runtimes…", "Previous runtimes…")) { model.page = .runtime }
+                            .disabled(model.busy)
+                            .help(model.tr("Verify and roll back a previous Wine runtime in Runtime", "Verify and roll back a previous Wine runtime in Runtime"))
+                    }
                     if stale > 0 && removable > 0 {
                         Text("\(removable) " + model.tr("old version(s) can be moved to Trash", "old version(s) can be moved to Trash"))
                             .font(.caption).foregroundStyle(.secondary)
