@@ -38,11 +38,12 @@ import MacSteamToolCore
             if case .failed = state { return }
             if state == .needsRosetta { return }
         }
-        task = Task { await advance() }
-        await task?.value
-        task = nil
+        let running = Task { await advance() }
+        task = running
+        await running.value
     }
     private func advance() async {
+        defer { task = nil }
         do {
             let needed = try await inspect()
             guard mayStart() else { return }
