@@ -4,13 +4,13 @@ import UniformTypeIdentifiers
 import MacSteamToolCore
 
 enum Page: String, CaseIterable, Identifiable {
-    case library, discover, manifests, multiplayer, offlineTools, achievements, saves, accounts, runtime, containers, settings, guide
+    case library, discover, manifests, multiplayer, offlineTools, achievements, saves, accounts, runtime, containers, storage, settings, guide
     var id: String { rawValue }
     var icon: String {
         switch self {
         case .library: "square.grid.2x2"; case .discover: "plus.magnifyingglass"; case .manifests: "doc.text"
         case .saves: "externaldrive"; case .accounts: "person.crop.circle"
-        case .runtime: "cpu"; case .settings: "gearshape"
+        case .runtime: "cpu"; case .storage: "internaldrive"; case .settings: "gearshape"
         case .achievements: "trophy"
         case .multiplayer: "network"
         case .offlineTools: "wrench.and.screwdriver"
@@ -22,7 +22,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .library: ("Library", "Library"); case .discover: ("Discover", "Discover"); case .manifests: ("Manifests", "Manifests")
         case .saves: ("Saves & backups", "Saves & backups"); case .accounts: ("Steam accounts", "Steam accounts")
-        case .runtime: ("Runtime", "Runtime"); case .settings: ("Settings", "Settings")
+        case .runtime: ("Runtime", "Runtime"); case .storage: ("Storage", "Storage"); case .settings: ("Settings", "Settings")
         case .achievements: ("Achievements", "Achievements")
         case .multiplayer: ("Multiplayer", "Multiplayer")
         case .offlineTools: ("Offline tools (experimental)", "Offline tools (experimental)")

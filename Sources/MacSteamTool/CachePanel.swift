@@ -12,6 +12,7 @@ struct CachePanel: View {
             HStack {
                 Button(model.tr("Calculate disposable cache", "Calculate disposable cache")) { measure() }
                 Button(model.tr("Clear cache…", "Clear cache…")) { confirm = true }
+                Button(model.tr("Storage dashboard", "Storage dashboard")) { model.page = .storage }
                 Text(status).font(.caption)
             }.disabled(model.busy)
         }.confirmationDialog(model.tr("Clear downloadable app cache?", "Clear downloadable app cache?"), isPresented: $confirm) {

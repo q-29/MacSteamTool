@@ -44,6 +44,7 @@ struct RootView: View {
                         case .accounts: AccountsPage()
                         case .runtime: RuntimePage()
                         case .containers: ContainersPage()
+                        case .storage: StoragePage()
                         case .settings: SettingsPage()
                         case .guide: GettingStartedPage(flow: model.runtimePreparation)
                         }
@@ -105,7 +106,7 @@ struct RootView: View {
                     Text(model.tr("GAMES & CONTENT", "GAMES & CONTENT")).font(.system(size: 10, weight: .medium)).foregroundStyle(.tertiary).padding(.horizontal, 25).padding(.bottom, 10)
                     ForEach([Page.library, .discover, .manifests, .multiplayer, .offlineTools, .achievements, .saves]) { row($0) }
                     Text(model.tr("MANAGEMENT", "MANAGEMENT")).font(.system(size: 10, weight: .medium)).foregroundStyle(.tertiary).padding(.horizontal, 25).padding(.top, 30).padding(.bottom, 10)
-                    ForEach([Page.accounts, .runtime, .containers, .settings, .guide]) { row($0) }
+                    ForEach([Page.accounts, .runtime, .storage, .containers, .settings, .guide]) { row($0) }
                 }
             }.scrollIndicators(.hidden)
             SidebarStatus(flow: model.runtimePreparation)
