@@ -31,6 +31,7 @@ struct RuntimePage: View {
             PageHeader(title: model.tr("Runtime", "Runtime environment"), subtitle: model.tr("Choose Wine or your purchased CrossOver. Native Steam integration is maintained automatically.", "Choose Wine or your purchased CrossOver. Native Steam integration is maintained automatically.")) { Button(model.tr("Check again", "Check again")) { model.refresh() } }
             RuntimeSetupPanel(flow: model.runtimePreparation)
             TranslationRuntimePanel(flow: model.runtimePreparation)
+            if !model.testing { FreeRuntimeHealthPanel(flow: model.runtimePreparation) }
             Panel {
                 Label(model.tr("Per-game containers", "Per-game containers"), systemImage: "shippingbox").font(.headline)
                 Text(model.tr("Create a container for a game, run Windows tools, or back up and restore a whole container.", "Create a container for a game, run Windows tools, or back up and restore a whole container.")).font(.caption).foregroundStyle(.secondary)

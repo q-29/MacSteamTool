@@ -68,6 +68,7 @@ public enum FreeRuntime {
         }
         let (status, output) = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/bash"),
             [resources.appendingPathComponent("prepare.sh").path, archive.path, version.path, cache.path], environment: installerEnvironment)
+        recordInstallerRun(paths: paths, status: status, output: output)
         guard status == 0 else { throw AppFailure("Free runtime preparation failed:\n\(output.suffix(4000))") }
         if let previous = installedRoot(paths) {
             let legacy = previous.appendingPathComponent("global.env")
@@ -131,6 +132,27 @@ public enum FreeRuntime {
             throw AppFailure("Runtime digest mismatch; not installed")
         }
         return archive
+    }
+
+    /// Persistent log of `prepare.sh` runs, kept bounded so failed repairs can be inspected.
+    public static func installerLogURL(_ paths: AppPaths) -> URL {
+        root(paths).appendingPathComponent("install.log")
+    }
+
+    static func recordInstallerRun(paths: AppPaths, status: Int32, output: String) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        var entry = "[\(stamp)] prepare.sh exit \(status)\n"
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            entry += trimmed.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n") + "\n"
+        }
+        entry += "\n"
+        let url = installerLogURL(paths)
+        var data = (try? FileStore.read(url)) ?? Data()
+        data.append(Data(entry.utf8))
+        let limit = 512 * 1024
+        if data.count > limit { data = Data(data.suffix(limit)) }
+        try? FileStore.write(data, to: url)
     }
 
     /// NotProton and MacSteamTool Wine pin the same Valve packages. Reuse only files
