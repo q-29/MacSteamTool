@@ -10,6 +10,13 @@ struct StoragePage: View {
     @ViewState<Bool> private var measuring = false
     @ViewState<String> private var notice = ""
     @ViewState<CleanupAction?> private var pending: CleanupAction?
+    @ViewState<Bool> private var showRetention = false
+    @ViewState<Int> private var retentionKeep = 3
+    @ViewState<Bool> private var retentionAgeEnabled = true
+    @ViewState<Int> private var retentionDays = 90
+    @ViewState<BackupRetentionPlan?> private var retentionPlan: BackupRetentionPlan?
+    @ViewState<Bool> private var planningRetention = false
+    @ViewState<String> private var retentionError = ""
 
     private enum CleanupAction: String, Identifiable {
         case appCache, wineDownloads, staleVersions, toolBackups
@@ -38,8 +45,8 @@ struct StoragePage: View {
                 ForEach(report.categories) { category in
                     categoryPanel(category)
                 }
-                Text(model.tr("Cleanup removes only disposable caches, old runtime versions and obsolete Wine tool backups. Configuration, save, container and kernel backups and all game prefixes stay in place.",
-                              "Cleanup removes only disposable caches, old runtime versions and obsolete Wine tool backups. Configuration, save, container and kernel backups and all game prefixes stay in place."))
+                Text(model.tr("Cleanup removes disposable caches, old runtime versions and obsolete Wine tool backups. Backup retention can prune older configuration, container, save and runtime backups while keeping verified newest recovery points; game prefixes stay in place.",
+                              "Cleanup removes disposable caches, old runtime versions and obsolete Wine tool backups. Backup retention can prune older configuration, container, save and runtime backups while keeping verified newest recovery points; game prefixes stay in place."))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Panel {
@@ -62,6 +69,7 @@ struct StoragePage: View {
         } message: { action in
             Text(dialogMessage(action))
         }
+        .sheet(isPresented: $showRetention) { retentionSheet }
     }
 
     private func summary(_ report: StorageReport) -> some View {
@@ -194,18 +202,25 @@ struct StoragePage: View {
             }
         case .backups:
             VStack(alignment: .leading, spacing: 6) {
-                if let wine = category.items.first(where: { $0.kind == .wineToolBackups }), (wine.backupCount ?? 0) > 0 {
-                    HStack {
+                HStack(spacing: 10) {
+                    Button(model.tr("Prune old backups…", "Prune old backups…")) {
+                        retentionPlan = nil
+                        retentionError = ""
+                        showRetention = true
+                    }
+                    .disabled(model.busy)
+                    if let wine = category.items.first(where: { $0.kind == .wineToolBackups }), (wine.backupCount ?? 0) > 0 {
                         Button(model.tr("Remove old Wine tool backups…", "Remove old Wine tool backups…")) { pending = .toolBackups }
                             .disabled(model.busy || !wine.removable)
                         if !wine.removable {
-                            Text(model.tr("Kept until a valid Wine runtime is installed.", "Kept until a valid Wine runtime is installed."))
+                            Text(model.tr("Wine tool backups are kept until a valid Wine runtime is installed.", "Wine tool backups are kept until a valid Wine runtime is installed."))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        Spacer()
                     }
+                    Spacer()
                 }
-                Text(model.tr("Configuration, save, container and kernel backups are kept for recovery.", "Configuration, save, container and kernel backups are kept for recovery."))
+                Text(model.tr("Prune ancient or excess configuration, container, save and runtime backups. The newest recovery point in each group is verified and kept; interrupted or unreadable backups are never removed.",
+                              "Prune ancient or excess configuration, container, save and runtime backups. The newest recovery point in each group is verified and kept; interrupted or unreadable backups are never removed."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         case .prefixes:
@@ -225,6 +240,132 @@ struct StoragePage: View {
         let paths = model.paths
         let result = await Task.detached { StorageReport.scan(paths: paths) }.value
         report = result
+    }
+
+    private var retentionPolicy: BackupRetentionPolicy {
+        BackupRetentionPolicy(keepNewest: retentionKeep,
+                              olderThanDays: retentionAgeEnabled ? retentionDays : nil)
+    }
+
+    private var retentionSignature: String {
+        "\(retentionKeep)|\(retentionAgeEnabled)|\(retentionDays)"
+    }
+
+    private var retentionSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(model.tr("Prune old backups", "Prune old backups")).font(.title3.bold())
+            Text(model.tr("Remove older unused backup sets while always keeping the newest verified recovery point in each group.",
+                          "Remove older unused backup sets while always keeping the newest verified recovery point in each group."))
+                .font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Stepper(value: $retentionKeep, in: 1...20) {
+                    Text(model.tr("Keep newest", "Keep newest") + " \(retentionKeep)")
+                }
+                Toggle(model.tr("Only remove backups older than", "Only remove backups older than"), isOn: $retentionAgeEnabled)
+                if retentionAgeEnabled {
+                    Picker(model.tr("Age", "Age"), selection: $retentionDays) {
+                        ForEach([7, 14, 30, 60, 90, 180, 365], id: \.self) { days in
+                            Text("\(days) " + model.tr("days", "days")).tag(days)
+                        }
+                    }
+                    .pickerStyle(.menu).frame(maxWidth: 220)
+                }
+            }
+            Divider()
+            if planningRetention {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(model.tr("Checking recovery points…", "Checking recovery points…"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else if !retentionError.isEmpty {
+                Label(retentionError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(Palette.amber)
+            } else if let retentionPlan {
+                if retentionPlan.items.isEmpty {
+                    Text(model.tr("No backups match these limits. Newest recovery points and unreadable or interrupted backups are kept.",
+                                  "No backups match these limits. Newest recovery points and unreadable or interrupted backups are kept."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(BackupRetentionCategory.allCases, id: \.self) { category in
+                            let items = retentionPlan.items(for: category)
+                            HStack {
+                                Text(retentionCategoryTitle(category)).font(.caption)
+                                Spacer()
+                                if items.isEmpty {
+                                    Text(model.tr("None", "None")).font(.caption).foregroundStyle(.tertiary)
+                                } else {
+                                    let bytes = items.reduce(Int64(0)) { $0 + $1.bytes }
+                                    Text("\(items.count) · \(size(bytes))")
+                                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                            }
+                        }
+                        Divider().padding(.vertical, 2)
+                        HStack {
+                            Text("\(retentionPlan.items.count) " + model.tr("backup(s) eligible", "backup(s) eligible")).font(.caption.bold())
+                            Spacer()
+                            Text("\(size(retentionPlan.bytes)) " + model.tr("to reclaim", "to reclaim"))
+                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }
+                    .padding(10)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            Text(model.tr("Newest recovery points are verified before anything is removed. Incomplete, interrupted and unreadable backups are kept, and removed backups move to the Trash.",
+                          "Newest recovery points are verified before anything is removed. Incomplete, interrupted and unreadable backups are kept, and removed backups move to the Trash."))
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button(model.tr("Cancel", "Cancel")) { showRetention = false }
+                Button(model.tr("Move to Trash", "Move to Trash"), role: .destructive) { applyRetention() }
+                    .disabled(model.busy || planningRetention || !(retentionPlan?.items.isEmpty == false))
+            }
+        }
+        .padding(20)
+        .frame(width: 540, alignment: .leading)
+        .task(id: retentionSignature) { await previewRetention() }
+    }
+
+    private func retentionCategoryTitle(_ category: BackupRetentionCategory) -> String {
+        switch category {
+        case .configuration: return model.tr("Configuration backups", "Configuration backups")
+        case .containers: return model.tr("Container backups", "Container backups")
+        case .saves: return model.tr("Save backups", "Save backups")
+        case .runtime: return model.tr("Runtime backups", "Runtime backups")
+        }
+    }
+
+    private func previewRetention() async {
+        planningRetention = true
+        retentionPlan = nil
+        retentionError = ""
+        let paths = model.paths, policy = retentionPolicy
+        let outcome = await Task.detached { () -> (BackupRetentionPlan?, String?) in
+            do { return (try BackupRetention.plan(paths: paths, policy: policy), nil) }
+            catch { return (nil, error.localizedDescription) }
+        }.value
+        guard policy == retentionPolicy else { return }
+        planningRetention = false
+        retentionPlan = outcome.0
+        retentionError = outcome.1 ?? ""
+    }
+
+    private func applyRetention() {
+        guard !model.busy, let plan = retentionPlan, !plan.items.isEmpty else { return }
+        let policy = retentionPolicy, paths = model.paths
+        showRetention = false
+        model.run(model.tr("Prune old backups", "Prune old backups"), cancellable: false) {
+            let result = try await Task.detached { try BackupRetention.apply(paths: paths, policy: policy) }.value
+            let updated = await Task.detached { StorageReport.scan(paths: paths) }.value
+            report = updated
+            let freed = size(result.releasedBytes)
+            notice = "\(result.items) " + model.tr("old backup(s) moved to Trash · \(freed) freed",
+                                                   "old backup(s) moved to Trash · \(freed) freed")
+            model.refresh()
+        }
     }
 
     private func start(_ action: CleanupAction) {

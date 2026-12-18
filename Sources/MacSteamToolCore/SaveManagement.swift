@@ -72,6 +72,15 @@ public enum SaveManagerStore {
             state.backups.append(backup)
         }
     }
+    /// Remove history entries whose files are being pruned. Callers verify the
+    /// folders and update the state before moving anything to Trash.
+    public static func removeBackups(directories: [String], paths: AppPaths) throws {
+        guard !directories.isEmpty else { return }
+        let targets = Set(directories.map { URL(fileURLWithPath: $0).standardizedFileURL.path })
+        try update(paths: paths) { state in
+            state.backups.removeAll { targets.contains(URL(fileURLWithPath: $0.directory).standardizedFileURL.path) }
+        }
+    }
     public static func remindAfterInstall(_ appIDs: [Int], enabled: Bool, paths: AppPaths) throws {
         try update(paths: paths) { state in
             var ids = Set(state.pendingReinstallRestores ?? [])
