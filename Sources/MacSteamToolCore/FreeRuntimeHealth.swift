@@ -33,7 +33,11 @@ extension FreeRuntime {
     private struct RequiredFile {
         let path: String
         let executable: Bool
-        init(_ path: String, executable: Bool = false) { self.path = path; self.executable = executable }
+        /// Frameworks normally expose their binary through a relative symlink.
+        let followsSymlink: Bool
+        init(_ path: String, executable: Bool = false, followsSymlink: Bool = false) {
+            self.path = path; self.executable = executable; self.followsSymlink = followsSymlink
+        }
     }
 
     private static let registrationGroup = (id: "registration", title: "Compatibility tool registration")
@@ -79,7 +83,7 @@ extension FreeRuntime {
         RequiredFile("runner/lib/renderers/d3dmetal/x86_64-windows/d3d12.dll"),
         RequiredFile("runner/lib/renderers/d3dmetal/x86_64-windows/dxgi.dll"),
         RequiredFile("runner/lib/external/libd3dshared.dylib"),
-        RequiredFile("runner/lib/external/D3DMetal.framework/D3DMetal"),
+        RequiredFile("runner/lib/external/D3DMetal.framework/D3DMetal", followsSymlink: true),
         RequiredFile("compat-defaults.sh"),
         RequiredFile("compat-prefix.sh"),
     ]
@@ -184,7 +188,10 @@ extension FreeRuntime {
             return .init(id: group.id, title: group.title, status: .damaged,
                          detail: "Runtime folder is missing; repair reinstalls it.")
         }
-        let missing = files.filter { !usable(root.appendingPathComponent($0.path), executable: $0.executable) }.map(\.path)
+        let missing = files.filter {
+            !usable(root.appendingPathComponent($0.path), executable: $0.executable,
+                    followsSymlink: $0.followsSymlink, root: root)
+        }.map(\.path)
         guard missing.isEmpty else {
             return .init(id: group.id, title: group.title, status: .damaged,
                          detail: "Missing or invalid: " + summarize(missing))
@@ -192,8 +199,16 @@ extension FreeRuntime {
         return .init(id: group.id, title: group.title, status: .ok, detail: "\(files.count) required files present.")
     }
 
-    private static func usable(_ url: URL, executable: Bool) -> Bool {
-        executable ? FileStore.fm.isExecutableFile(atPath: url.path) : nonEmptyRegularFile(url)
+    private static func usable(_ url: URL, executable: Bool, followsSymlink: Bool, root: URL) -> Bool {
+        var candidate = url
+        if followsSymlink {
+            candidate = url.resolvingSymlinksInPath().standardizedFileURL
+            let runtimeRoot = root.resolvingSymlinksInPath().standardizedFileURL
+            guard candidate.path.hasPrefix(runtimeRoot.path + "/") else { return false }
+        }
+        return executable
+            ? FileStore.fm.isExecutableFile(atPath: candidate.path)
+            : nonEmptyRegularFile(candidate)
     }
 
     static func nonEmptyRegularFile(_ url: URL) -> Bool {

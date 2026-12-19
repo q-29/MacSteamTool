@@ -50,6 +50,14 @@ import Testing
                 try FileStore.write(Data("x".utf8), to: file)
             }
         }
+        let framework = root.appendingPathComponent("runner/lib/external/D3DMetal.framework")
+        let metal = framework.appendingPathComponent("D3DMetal")
+        try FileStore.fm.removeItem(at: metal)
+        try FileStore.write(Data("framework".utf8), to: framework.appendingPathComponent("Versions/A/D3DMetal"))
+        try FileStore.fm.createSymbolicLink(atPath: framework.appendingPathComponent("Versions/Current").path,
+                                            withDestinationPath: "A")
+        try FileStore.fm.createSymbolicLink(atPath: metal.path,
+                                            withDestinationPath: "Versions/Current/D3DMetal")
         for name in runnerExecutables {
             let file = root.appendingPathComponent(name)
             try FileStore.write(Data("#!/bin/sh\nexit 0\n".utf8), to: file)

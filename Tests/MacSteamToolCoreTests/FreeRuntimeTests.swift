@@ -104,6 +104,20 @@ final class FreeRuntimeTests {
         health = FreeRuntime.health(paths: paths, resources: resources)
         #expect(health.runtimeProblems.map(\.id) == ["registration", "graphics"])
     }
+    @Test func healthRejectsFrameworkBinarySymlinkOutsideRuntime() throws {
+        let home = try fixture(); defer { try? FileStore.fm.removeItem(at: home) }
+        let paths = AppPaths(home: home)
+        let root = try stageInstalledRuntime(paths: paths)
+        let metal = root.appendingPathComponent("runner/lib/external/D3DMetal.framework/D3DMetal")
+        let outside = home.appendingPathComponent("outside-D3DMetal")
+        try FileStore.write(Data("outside".utf8), to: outside)
+        try FileStore.fm.removeItem(at: metal)
+        try FileStore.fm.createSymbolicLink(atPath: metal.path, withDestinationPath: outside.path)
+        let health = FreeRuntime.health(paths: paths, resources: resources)
+        #expect(health.runtimeProblems.map(\.id) == ["graphics"])
+        #expect(health.runtimeProblems.first?.detail.contains("D3DMetal") == true)
+        #expect(health.needsRepair)
+    }
     @Test func installerLogIsPersistentAndBounded() throws {
         let home = try fixture(); defer { try? FileStore.fm.removeItem(at: home) }
         let paths = AppPaths(home: home), log = FreeRuntime.installerLogURL(paths)
@@ -138,6 +152,16 @@ final class FreeRuntimeTests {
         for file in runner + bridge + graphics {
             try FileStore.write(Data("stub".utf8), to: root.appendingPathComponent(file))
         }
+        // The real framework exposes its binary through Versions/Current, which is
+        // itself a symlink. Health verification must follow that layout.
+        let framework = root.appendingPathComponent("runner/lib/external/D3DMetal.framework")
+        let metal = framework.appendingPathComponent("D3DMetal")
+        try FileStore.fm.removeItem(at: metal)
+        try FileStore.write(Data("framework".utf8), to: framework.appendingPathComponent("Versions/A/D3DMetal"))
+        try FileStore.fm.createSymbolicLink(atPath: framework.appendingPathComponent("Versions/Current").path,
+                                            withDestinationPath: "A")
+        try FileStore.fm.createSymbolicLink(atPath: metal.path,
+                                            withDestinationPath: "Versions/Current/D3DMetal")
         for file in ["runner/bin/wineserver", "runner/bin/wine", "runner/lib/wine/x86_64-unix/wine"] {
             try FileStore.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.appendingPathComponent(file).path)
         }
