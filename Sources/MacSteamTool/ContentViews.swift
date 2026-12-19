@@ -60,6 +60,7 @@ struct GameDetailView: View {
     @ViewState<String> private var original = ""
     @ViewState<AppInfo?> private var info: AppInfo?
     @ViewState<String> private var workshopStatus = ""
+    @ViewState<String> private var contentRepairStatus = ""
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(onClose: { dismiss() }) {
@@ -109,6 +110,34 @@ struct GameDetailView: View {
                 Button(model.tr("Manage containers", "Manage containers")) { model.containerAppID = game.id; model.page = .containers; dismiss() }
             }
             if game.enabled {
+                Panel {
+                    HStack {
+                        Text(model.tr("Game content keys", "Game content keys")).font(.subheadline.bold())
+                        Spacer()
+                        Button(model.tr("Repair content keys", "Repair content keys")) {
+                            model.run(model.tr("Repair game content keys", "Repair game content keys")) {
+                                do {
+                                    let keys = (try? await model.libraryKeys(refresh: false)) ?? [:]
+                                    let result = try await LibraryContentRepair.repair(appID: game.id, paths: model.paths, sourceKeys: keys, refreshKeys: {
+                                        try await model.libraryKeys(refresh: true)
+                                    }, appInfo: { try await model.publicAppInfo($0) })
+                                    if result.backup != nil { model.needsRestart = true }
+                                    model.refresh()
+                                    if result.backup == nil {
+                                        contentRepairStatus = model.tr("Required content keys are already present for this platform.", "Required content keys are already present for this platform.")
+                                    } else {
+                                        contentRepairStatus = model.tr("Missing depot keys added and backed up: ", "Missing depot keys added and backed up: ") + result.addedDepotIDs.map(String.init).joined(separator: ", ") + model.tr(". Exit games, restart Steam, then retry the download.", ". Exit games, restart Steam, then retry the download.")
+                                    }
+                                } catch {
+                                    contentRepairStatus = error.localizedDescription
+                                    throw error
+                                }
+                            }
+                        }.disabled(model.busy)
+                    }
+                    Text(model.tr("Checks the enabled base game's platform depots against metadata and adds only missing keys from the local key cache. Existing keys and settings are preserved.", "Checks the enabled base game's platform depots against metadata and adds only missing keys from the local key cache. Existing keys and settings are preserved.")).font(.caption).foregroundStyle(.secondary)
+                    if !contentRepairStatus.isEmpty { Text(contentRepairStatus).font(.caption).textSelection(.enabled) }
+                }
                 Panel {
                     HStack {
                         Text(model.tr("Workshop downloads", "Workshop downloads")).font(.subheadline.bold())

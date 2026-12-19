@@ -143,6 +143,23 @@ import MacSteamToolCore
             print("Achievement schema prepared; only selected app enabled. Restart Steam to apply.")
             return
         }
+        if args.first == "--repair-content-keys", args.count == 2, let id = TextUtil.validID(args[1]) {
+            let paths = AppPaths()
+            let preferences = FileStore.fm.fileExists(atPath: paths.settings.path) ? try FileStore.decode(Preferences.self, at: paths.settings) : Preferences()
+            let api = SteamAPI(cache: paths.cache), content = ContentService(api: api, cache: paths.cache)
+            let cached = (try? await content.libraryKeys(preferences: preferences, refresh: false)) ?? [:]
+            let result = try await LibraryContentRepair.repair(
+                appID: id, paths: paths, sourceKeys: cached,
+                refreshKeys: { try await content.libraryKeys(preferences: preferences, refresh: true) },
+                appInfo: { try await api.appInfo($0) }
+            )
+            if let backup = result.backup {
+                print("PASS: repaired content keys for AppID \(id); added depots \(result.addedDepotIDs.map(String.init).joined(separator: ", ")); backup \(backup.id). Exit games, restart Steam, then retry the download.")
+            } else {
+                print("Required content keys already present for AppID \(id) (\(result.scope)); no changes.")
+            }
+            return
+        }
         if args.first == "--repair-workshop-key", args.count == 2, let id = TextUtil.validID(args[1]) {
             let record = try WorkshopKeys.repair(appID: id, paths: AppPaths())
             print(record.map { "Repaired Workshop key for AppID \(id); backup \($0.id). Restart Steam and retry the download to verify." } ?? "Workshop key already present; no changes.")

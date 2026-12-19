@@ -425,6 +425,11 @@ enum SteamLaunchRequest {
         return try await api.appInfo(id)
     }
 
+    func libraryKeys(refresh: Bool) async throws -> [Int: String] {
+        if let fetch = libraryKeyFetch { return try await fetch(refresh) }
+        return try await content.libraryKeys(preferences: preferences, refresh: refresh)
+    }
+
     func addToLibrary(_ id: Int, dlc: Bool, excludingDLC: Set<Int> = []) {
         guard !busy, !games.contains(where: { $0.id == id && $0.enabled }) else { return }
         message = nil
@@ -437,13 +442,11 @@ enum SteamLaunchRequest {
             let preferences = self.preferences
             let context = try LibraryInstallContext.read(appID: id, paths: self.paths)
             let result = try await AutomaticLibraryImport.resolve(appID: id, includeDLC: dlc, excludingDLC: excludingDLC, skipUnavailableDLC: true, context: context, appInfo: { try await self.publicAppInfo($0) }, cachedKeys: {
-                if let fetch = self.libraryKeyFetch { return try await fetch(false) }
-                return try await self.content.libraryKeys(preferences: preferences, refresh: false)
+                try await self.libraryKeys(refresh: false)
             }, steamCachedKeys: { missing in
                 try SteamLibrary.cachedDepotKeys(missing, paths: self.paths)
             }, refreshKeys: {
-                if let fetch = self.libraryKeyFetch { return try await fetch(true) }
-                return try await self.content.libraryKeys(preferences: preferences, refresh: true)
+                try await self.libraryKeys(refresh: true)
             }, remote: {
                 if let fetch = self.remotePackageFetch { return try await fetch(id, preferences) }
                 return try await RemoteLuaPackage.fetch(appID: id, preferences: preferences,
