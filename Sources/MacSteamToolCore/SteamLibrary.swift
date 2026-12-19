@@ -283,6 +283,7 @@ public final class LibraryService {
             if let parent = old.parents[id], !previousFamily.contains(parent) { throw AppFailure("Backup DLC ownership conflict") }
             if let parent = current.parents[id], !currentFamily.contains(parent) { throw AppFailure("Content now belongs to another game; nothing restored") }
         }
+        let baseline = current
         for id in ids { current.remove(id) }
         for id in old.apps where previousFamily.contains(id) {
             if !current.apps.contains(id) { current.apps.append(id) }
@@ -292,7 +293,7 @@ public final class LibraryService {
             current.manifestPins[id] = old.manifestPins[id]
             current.accessTokens[id] = old.accessTokens[id]
         }
-        try current.validate()
+        try current.validate(preserving: baseline)
         var changes: [(URL, Data?)] = [(paths.config, Data(current.serialized().utf8))]
         var expectations: [URL: String] = [:]
         for id in ids {
@@ -313,6 +314,7 @@ public final class LibraryService {
 
     public func synchronizeManifestPins() throws {
         var (config, hash) = try configSnapshot()
+        let baseline = config
         for file in FileStore.files(paths.lua) where file.pathExtension.lowercased() == "lua" {
             let document = try LuaDocument.parse(FileStore.text(file), suggestedID: TextUtil.validID(file.deletingPathExtension().lastPathComponent))
             guard config.apps.contains(document.appID) else { continue }
@@ -322,7 +324,7 @@ public final class LibraryService {
             config.manifestPins[document.appID] = checked.manifestPins[document.appID]
             for id in [document.appID] + document.dlcIDs where config.apps.contains(id) { config.accessTokens[id] = checked.accessTokens[id] }
         }
-        try config.validate()
+        try config.validate(preserving: baseline)
         let data = Data(config.serialized().utf8)
         if data == (try? FileStore.read(paths.config)) { return }
         try FileTransaction(backupRoot: paths.backups).apply([(paths.config, data)], reason: "Sync existing Lua pins and access tokens", expectations: [paths.config: hash])

@@ -50,8 +50,9 @@ public enum WorkshopKeys {
             if after != luaBefore { changes.append((lua, after)) }
         }
         if config.keys[appID]?[appID] == nil {
+            let baseline = config
             config.keys[appID, default: [:]][appID] = key
-            try config.validate()
+            try config.validate(preserving: baseline)
             changes.append((paths.config, Data(config.serialized().utf8)))
         }
         guard !changes.isEmpty else { return nil }

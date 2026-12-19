@@ -62,6 +62,7 @@ public struct MacSteamConfig: Sendable {
         return c
     }
     public mutating func merge(_ document: LuaDocument, name: String? = nil) throws {
+        let baseline = self
         let main = document.appID
         let appIDs = [main] + document.dlcIDs
         for id in appIDs {
@@ -85,7 +86,7 @@ public struct MacSteamConfig: Sendable {
         }
         manifestPins[main] = pins.isEmpty ? nil : pins
         if packages.isEmpty { packages = [20200] }
-        try validate()
+        try validate(preserving: baseline)
     }
     public mutating func remove(_ id: Int) {
         var removed: Set<Int> = [id]
@@ -96,10 +97,20 @@ public struct MacSteamConfig: Sendable {
         apps.removeAll { removed.contains($0) }
         for id in removed { keys[id] = nil; names[id] = nil; parents[id] = nil; manifestPins[id] = nil; accessTokens[id] = nil }
     }
-    public func validate() throws {
+    public func validate() throws { try validate(preserving: MacSteamConfig()) }
+    /// Enforces macSteam size limits without rejecting pre-existing oversized
+    /// groups in unrelated configuration. Existing excess may be preserved or
+    /// reduced, never grown.
+    public func validate(preserving existing: MacSteamConfig) throws {
         try validatePins()
-        guard accessTokens.count <= 4096, accessTokens.allSatisfy({ TextUtil.validID(String($0.key)) != nil && (UInt64($0.value) ?? 0) > 0 }) else { throw AppFailure("Invalid access tokens or too many entries") }
-        guard keys.count <= 256, keys.values.allSatisfy({ $0.count <= 64 }) else {
+        guard accessTokens.count <= max(4096, existing.accessTokens.count),
+              accessTokens.allSatisfy({ TextUtil.validID(String($0.key)) != nil && (UInt64($0.value) ?? 0) > 0 }) else {
+            throw AppFailure("Invalid access tokens or too many entries")
+        }
+        guard keys.count <= max(256, existing.keys.count),
+              keys.allSatisfy({ id, depots in
+                  depots.count <= max(64, existing.keys[id]?.count ?? 0)
+              }) else {
             throw AppFailure("macSteam 0.8.2 limit exceeded: 256 key groups, 64 depots each; nothing written")
         }
     }
