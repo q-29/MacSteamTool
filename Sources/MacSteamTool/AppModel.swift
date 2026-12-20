@@ -342,7 +342,7 @@ enum SteamLaunchRequest {
             guard feed.isEmpty || AppUpdates.feedURL(feed) != nil else { throw AppFailure("Enter a valid HTTPS update feed") }
             preferences.updateFeed = feed
             if let port = preferences.mcpPort, !(1024...65535).contains(port) {
-                throw AppFailure(tr("MCP 端口必须在 1024 到 65535 之间", "MCP port must be between 1024 and 65535"))
+                throw AppFailure(tr("MCP port must be between 1024 and 65535", "MCP port must be between 1024 and 65535"))
             }
             let saved = preferences, defaults = defaults
             run(tr("Save settings", "Save settings"), cancellable: false) {
@@ -362,7 +362,7 @@ enum SteamLaunchRequest {
         mcpEndpoint = ""
         guard preferences.mcpEnabled == true, !testing else {
             mcpToken = ""
-            mcpStatus = tr("已关闭", "Off")
+            mcpStatus = tr("Off", "Off")
             return
         }
         do {
@@ -378,9 +378,9 @@ enum SteamLaunchRequest {
             let bound = try server.start()
             mcpServer = server
             mcpEndpoint = "http://127.0.0.1:\(bound)/mcp"
-            mcpStatus = tr("正在运行", "Running")
+            mcpStatus = tr("Running", "Running")
         } catch {
-            mcpStatus = tr("出错：\(error.localizedDescription)", "Error: \(error.localizedDescription)")
+            mcpStatus = tr("Error: \(error.localizedDescription)", "Error: \(error.localizedDescription)")
             log("MCP: \(error.localizedDescription)")
         }
     }
@@ -388,21 +388,21 @@ enum SteamLaunchRequest {
         do {
             _ = try MCPTokenStore.rotate(paths: paths)
             restartMCP()
-            log(tr("MCP 访问令牌已重新生成", "MCP bearer token regenerated"))
+            log(tr("MCP bearer token regenerated", "MCP bearer token regenerated"))
         } catch { fail(error) }
     }
     func copyMCPToken() {
         guard !mcpToken.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(mcpToken, forType: .string)
-        log(tr("已复制 MCP 访问令牌", "MCP bearer token copied"))
+        log(tr("MCP bearer token copied", "MCP bearer token copied"))
     }
     func copyMCPConfiguration() {
         guard !mcpEndpoint.isEmpty, !mcpToken.isEmpty else { return }
         let snippet = MCPAgentSetup.clientConfiguration(endpoint: mcpEndpoint, token: mcpToken)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(snippet, forType: .string)
-        log(tr("已复制 MCP 客户端配置", "MCP client configuration copied"))
+        log(tr("MCP client configuration copied", "MCP client configuration copied"))
     }
     func copyMCPAgentSetup() {
         guard !mcpEndpoint.isEmpty, !mcpToken.isEmpty else { return }
@@ -410,7 +410,7 @@ enum SteamLaunchRequest {
         let prompt = MCPAgentSetup.prompt(endpoint: mcpEndpoint, token: mcpToken, allowWrites: allowWrites)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        log(tr("已复制代理设置提示词", "Agent setup prompt copied"))
+        log(tr("Agent setup prompt copied", "Agent setup prompt copied"))
     }
     func chooseImport() {
         let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = true

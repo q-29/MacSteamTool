@@ -300,4 +300,51 @@ import Testing
         #expect(server?["url"] as? String == endpoint)
         #expect(((server?["headers"] as? [String: Any])?["Authorization"] as? String) == "Bearer \(token)")
     }
+
+    @Test func rejectsCoercedArgumentsAndInvalidParamsShape() throws {
+        let fixture = try fixture()
+        defer { fixture.cleanup() }
+        let context = MCPTools.Context(paths: fixture.paths, allowWrites: true, version: "1")
+        let configBefore = try FileStore.read(fixture.paths.config)
+
+        func toolError(_ name: String, _ arguments: [String: Any]) throws -> String {
+            let response = try rpc("tools/call", params: ["name": name, "arguments": arguments], context: context)
+            let result = json(response)["result"] as? [String: Any] ?? [:]
+            #expect(result["isError"] as? Bool == true)
+            return try toolText(response)
+        }
+
+        #expect(try toolError("set_game_enabled", ["appID": true, "enabled": false]).contains("appID"))
+        #expect(try toolError("set_game_enabled", ["appID": 480.5, "enabled": false]).contains("appID"))
+        #expect(try toolError("set_game_enabled", ["appID": 480, "enabled": 1]).contains("boolean"))
+        #expect(try toolError("set_game_enabled", ["appID": 480, "enabled": "maybe"]).contains("boolean"))
+        #expect(try toolError("list_backups", ["limit": 1.5]).contains("limit"))
+        #expect(try toolError("list_backups", ["limit": true]).contains("limit"))
+        #expect(try FileStore.read(fixture.paths.config) == configBefore)
+        #expect(FileTransaction(backupRoot: fixture.paths.backups).records().isEmpty)
+
+        let stringID = try toolText(try rpc("tools/call", params: [
+            "name": "get_game", "arguments": ["appID": "480"],
+        ], context: context))
+        #expect(json(Data(stringID.utf8))["appID"] as? Int == 480)
+
+        let arrayParams = try JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0", "id": 7, "method": "tools/list", "params": [1],
+        ])
+        let invalid = MCPProtocol.handle(arrayParams, context: context)
+        #expect(invalid.status == 200)
+        #expect((json(invalid.body)["error"] as? [String: Any])?["code"] as? Int == -32602)
+
+        let nullParams = Data(#"{"jsonrpc":"2.0","id":8,"method":"tools/list","params":null}"#.utf8)
+        let invalidNull = MCPProtocol.handle(nullParams, context: context)
+        #expect(invalidNull.status == 200)
+        #expect((json(invalidNull.body)["error"] as? [String: Any])?["code"] as? Int == -32602)
+
+        let notification = try JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0", "method": "tools/list", "params": [1],
+        ])
+        let notified = MCPProtocol.handle(notification, context: context)
+        #expect(notified.status == 202)
+        #expect(notified.body == nil)
+    }
 }

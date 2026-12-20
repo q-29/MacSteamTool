@@ -34,10 +34,18 @@ public enum MCPProtocol {
         guard let method = request["method"] as? String, !method.isEmpty else {
             return errorResponse(id: id, code: -32600, message: "Invalid Request: missing method")
         }
-        let params = request["params"] as? [String: Any] ?? [:]
         if !hasID {
             // Notifications never receive a JSON-RPC response.
             return MCPHTTPResult(status: 202)
+        }
+        let params: [String: Any]
+        if let raw = request["params"] {
+            guard let object = raw as? [String: Any] else {
+                return errorResponse(id: id, code: -32602, message: "Invalid params: params must be an object")
+            }
+            params = object
+        } else {
+            params = [:]
         }
 
         switch method {

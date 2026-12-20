@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 
 /// Read-only library diagnostics exposed over MCP. The optional write tool is
 /// only advertised when the user explicitly enables it in Settings.
@@ -111,20 +112,35 @@ public enum MCPTools {
 
     private static func integer(_ arguments: [String: Any], _ key: String) throws -> Int? {
         guard let raw = arguments[key] else { return nil }
-        if let number = raw as? NSNumber { return number.intValue }
-        if let text = raw as? String, let number = Int(text) { return number }
-        throw AppFailure("Argument \(key) must be an integer")
+        if let text = raw as? String {
+            guard let number = Int(text) else { throw AppFailure("Argument \(key) must be an integer") }
+            return number
+        }
+        guard let number = raw as? NSNumber, !isJSONBoolean(raw) else {
+            throw AppFailure("Argument \(key) must be an integer")
+        }
+        var decimal = number.decimalValue
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &decimal, 0, .plain)
+        guard rounded == decimal, decimal >= Decimal(Int.min), decimal <= Decimal(Int.max) else {
+            throw AppFailure("Argument \(key) must be an integer")
+        }
+        return NSDecimalNumber(decimal: decimal).intValue
     }
 
     private static func boolean(_ arguments: [String: Any], _ key: String) throws -> Bool? {
         guard let raw = arguments[key] else { return nil }
-        if let number = raw as? NSNumber { return number.boolValue }
-        if let value = raw as? Bool { return value }
+        if let number = raw as? NSNumber, isJSONBoolean(number) { return number.boolValue }
         if let text = raw as? String {
             if text.lowercased() == "true" { return true }
             if text.lowercased() == "false" { return false }
         }
         throw AppFailure("Argument \(key) must be a boolean")
+    }
+
+    private static func isJSONBoolean(_ value: Any) -> Bool {
+        guard let number = value as? NSNumber else { return false }
+        return CFGetTypeID(number) == CFBooleanGetTypeID()
     }
 
     private static func appID(_ arguments: [String: Any]) throws -> Int {

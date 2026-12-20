@@ -12,6 +12,7 @@ public final class MCPServer: @unchecked Sendable {
 
     private let token: String
     private let lock = NSLock()
+    private let toolLock = NSLock()
     private var listenFD: Int32 = -1
     private var source: DispatchSourceRead?
     private let acceptQueue = DispatchQueue(label: "MacSteamTool.MCP.accept")
@@ -189,13 +190,21 @@ public final class MCPServer: @unchecked Sendable {
                 send(fd, Response(status: 415, body: jsonBody(["error": "Content-Type must be application/json"])))
                 return
             }
-            let result = MCPProtocol.handle(request.body, context: context)
+            let result = execute(request.body)
             send(fd, Response(status: result.status,
                               headers: ["MCP-Protocol-Version": MCPProtocol.latestVersion],
                               body: result.body))
         default:
             send(fd, Response(status: 405, headers: ["Allow": "POST"], body: jsonBody(["error": "Method not allowed"])))
         }
+    }
+
+    private func execute(_ body: Data) -> MCPHTTPResult {
+        // Concurrent HTTP connections must not race on configuration writes
+        // or scan while a tool is mutating library files.
+        toolLock.lock()
+        defer { toolLock.unlock() }
+        return MCPProtocol.handle(body, context: context)
     }
 
     private func validAuthorization(_ header: String) -> Bool {
