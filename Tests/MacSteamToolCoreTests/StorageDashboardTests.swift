@@ -93,6 +93,15 @@ import Testing
         #expect(report.totalBytes == report.categories.reduce(0) { $0 + $1.bytes })
     }
 
+    @Test func availableDiskSpaceReportsVolumeCapacity() throws {
+        let home = try fixture(); defer { try? FileStore.fm.removeItem(at: home) }
+        let available = try #require(StorageReport.availableBytes(at: home))
+        #expect(available >= 0)
+        let missing = home.appendingPathComponent("not-created/yet")
+        let fallback = try #require(StorageReport.availableBytes(at: missing))
+        #expect(fallback >= 0)
+    }
+
     @Test func oldRuntimeVersionsMoveToTrashAndActiveVersionIsKept() throws {
         let home = try fixture(); defer { try? FileStore.fm.removeItem(at: home) }
         let paths = AppPaths(home: home)

@@ -7,6 +7,7 @@ import MacSteamToolCore
 struct StoragePage: View {
     @EnvironmentObject var model: AppModel
     @ViewState<StorageReport?> private var report: StorageReport?
+    @ViewState<Int64?> private var freeBytes: Int64?
     @ViewState<Bool> private var measuring = false
     @ViewState<String> private var notice = ""
     @ViewState<CleanupAction?> private var pending: CleanupAction?
@@ -80,6 +81,9 @@ struct StoragePage: View {
             metric(model.tr("SAFE TO RECLAIM", "SAFE TO RECLAIM"), value: size(report.removableBytes),
                    detail: model.tr("Caches, old versions and tool backups", "Caches, old versions and tool backups"),
                    icon: "trash", color: Palette.green)
+            metric(model.tr("DISK SPACE AVAILABLE", "DISK SPACE AVAILABLE"), value: freeBytes.map(size) ?? "—",
+                   detail: model.tr("Free on the storage volume", "Free on the storage volume"),
+                   icon: "internaldrive.fill", color: Palette.accent)
         }
     }
 
@@ -239,7 +243,9 @@ struct StoragePage: View {
         defer { measuring = false }
         let paths = model.paths
         let result = await Task.detached { StorageReport.scan(paths: paths) }.value
+        let free = await Task.detached { StorageReport.availableBytes(at: paths.data) }.value
         report = result
+        freeBytes = free
     }
 
     private var retentionPolicy: BackupRetentionPolicy {

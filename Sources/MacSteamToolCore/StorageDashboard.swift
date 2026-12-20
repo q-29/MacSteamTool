@@ -49,6 +49,18 @@ public struct StorageReport: Sendable, Equatable {
     public var removableBytes: Int64 { categories.reduce(0) { $0 + $1.removableBytes } }
     public func category(_ id: CategoryID) -> Category? { categories.first { $0.id == id } }
 
+    /// Available capacity on the volume containing `url`, or its nearest existing ancestor.
+    public static func availableBytes(at url: URL) -> Int64? {
+        var target = url.standardizedFileURL
+        while !FileStore.fm.fileExists(atPath: target.path), target.path != "/" {
+            target.deleteLastPathComponent()
+        }
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]
+        guard let values = try? target.resourceValues(forKeys: keys) else { return nil }
+        if let important = values.volumeAvailableCapacityForImportantUsage { return important }
+        return values.volumeAvailableCapacity.map { Int64($0) }
+    }
+
     public static func scan(paths: AppPaths) -> StorageReport {
         StorageReport(categories: [
             downloads(paths),
