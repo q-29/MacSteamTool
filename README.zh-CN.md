@@ -40,7 +40,7 @@
 
 - **默认只读工具。** `get_status`、`list_games`、`get_game`、`diagnose_game`、`storage_report` 与 `list_backups` 提供游戏库、启动、存储和备份诊断，不会返回 depot key 或访问令牌。
 - **可选写入工具。** 打开「允许写入工具」后会提供 `set_game_enabled`，通过与应用相同的带备份事务流程启用或停用受管游戏。
-- **客户端配置。** 点击「复制 MCP 配置」可复制供 MCP 客户端使用的 JSON 片段；保存设置后请保持 MacSteamTool 运行。服务器只接受本机回环连接，并拒绝 Host 或 Origin 请求头异常的请求。
+- **客户端配置。** 点击「复制 MCP 配置」可复制供 MCP 客户端使用的 JSON 片段；点击「复制代理设置」可复制一段可直接发送给 AI 代理的提示词，内含 MCP 连接信息和内置系统提示（安全规则与工具用法）。保存设置后请保持 MacSteamTool 运行。服务器只接受本机回环连接，并拒绝 Host 或 Origin 请求头异常的请求。
 
 ## 第一次打开
 

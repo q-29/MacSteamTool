@@ -399,22 +399,18 @@ enum SteamLaunchRequest {
     }
     func copyMCPConfiguration() {
         guard !mcpEndpoint.isEmpty, !mcpToken.isEmpty else { return }
-        let snippet = """
-        {
-          "mcpServers": {
-            "macsteamtool": {
-              "type": "http",
-              "url": "\(mcpEndpoint)",
-              "headers": {
-                "Authorization": "Bearer \(mcpToken)"
-              }
-            }
-          }
-        }
-        """
+        let snippet = MCPAgentSetup.clientConfiguration(endpoint: mcpEndpoint, token: mcpToken)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(snippet, forType: .string)
         log(tr("已复制 MCP 客户端配置", "MCP client configuration copied"))
+    }
+    func copyMCPAgentSetup() {
+        guard !mcpEndpoint.isEmpty, !mcpToken.isEmpty else { return }
+        let allowWrites = mcpServer?.context.allowWrites ?? false
+        let prompt = MCPAgentSetup.prompt(endpoint: mcpEndpoint, token: mcpToken, allowWrites: allowWrites)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(prompt, forType: .string)
+        log(tr("已复制代理设置提示词", "Agent setup prompt copied"))
     }
     func chooseImport() {
         let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = true

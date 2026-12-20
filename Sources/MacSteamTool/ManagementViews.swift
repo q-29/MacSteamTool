@@ -177,11 +177,13 @@ struct SettingsPage: View {
                         }
                     }
                     HStack {
+                        Button(model.tr("Copy agent setup", "Copy agent setup")) { model.copyMCPAgentSetup() }.disabled(model.mcpEndpoint.isEmpty)
+                            .help(model.tr("复制一段可直接发送给 AI 代理的提示词，包含连接信息和内置系统提示", "Copies a ready-to-send prompt with MCP connection details and a built-in system prompt"))
                         Button(model.tr("Copy MCP configuration", "Copy MCP configuration")) { model.copyMCPConfiguration() }.disabled(model.mcpEndpoint.isEmpty)
                         Button(model.tr("Copy token", "Copy token")) { model.copyMCPToken() }.disabled(model.mcpToken.isEmpty)
                         Button(model.tr("Regenerate token", "Regenerate token")) { model.rotateMCPToken() }.disabled(model.preferences.mcpEnabled != true)
                     }
-                    Text(model.tr("Clients authenticate with Authorization: Bearer <token>. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.", "Clients authenticate with Authorization: Bearer <token>. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(model.tr("Clients authenticate with Authorization: Bearer <token>. Copy agent setup copies a prompt with connection details and the built-in system prompt. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.", "Clients authenticate with Authorization: Bearer <token>. Copy agent setup copies a prompt with connection details and the built-in system prompt. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.")).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 DownloadPreferencesPanel()
                 CachePanel()

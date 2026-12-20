@@ -272,4 +272,32 @@ import Testing
         #expect(rebound == port)
         restarted.stop()
     }
+
+    @Test func agentSetupPromptIncludesConnectionAndBuiltInSystemPrompt() throws {
+        let endpoint = "http://127.0.0.1:48765/mcp"
+        let token = key
+        let readOnly = MCPAgentSetup.prompt(endpoint: endpoint, token: token, allowWrites: false)
+        #expect(readOnly.contains("URL: \(endpoint)"))
+        #expect(readOnly.contains("Authorization: Bearer \(token)"))
+        #expect(readOnly.contains(MCPAgentSetup.systemPrompt(allowWrites: false)))
+        #expect(readOnly.contains("get_status"))
+        #expect(readOnly.contains("Write tools are disabled"))
+        #expect(!MCPAgentSetup.systemPrompt(allowWrites: false).contains("set_game_enabled"))
+
+        let writableSystemPrompt = MCPAgentSetup.systemPrompt(allowWrites: true)
+        #expect(writableSystemPrompt.contains("set_game_enabled"))
+        #expect(writableSystemPrompt.contains("explicit user confirmation"))
+        #expect(writableSystemPrompt.contains("backup"))
+        let writable = MCPAgentSetup.prompt(endpoint: endpoint, token: token, allowWrites: true)
+        #expect(writable.contains(writableSystemPrompt))
+        #expect(!writable.contains("Write tools are disabled"))
+
+        let configuration = MCPAgentSetup.clientConfiguration(endpoint: endpoint, token: token)
+        #expect(readOnly.contains(configuration))
+        let object = json(Data(configuration.utf8))
+        let server = (object["mcpServers"] as? [String: Any])?["macsteamtool"] as? [String: Any]
+        #expect(server?["type"] as? String == "http")
+        #expect(server?["url"] as? String == endpoint)
+        #expect(((server?["headers"] as? [String: Any])?["Authorization"] as? String) == "Bearer \(token)")
+    }
 }

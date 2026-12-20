@@ -40,7 +40,7 @@ In **Settings**, manage download sources and caches, check an HTTPS update feed,
 
 - **Read-only tools by default.** `get_status`, `list_games`, `get_game`, `diagnose_game`, `storage_report`, and `list_backups` expose library, startup, storage, and backup diagnostics without returning depot keys or tokens.
 - **Optional write tool.** Enable **Allow write tool** to expose `set_game_enabled`, which enables or disables a managed game through the same backed-up transactional path as the app.
-- **Client setup.** Use **Copy MCP configuration** to copy a JSON snippet for an MCP client, then save settings and keep MacSteamTool running while the client is connected. Only loopback clients are accepted; requests with unexpected Host or Origin headers are rejected.
+- **Client setup.** Use **Copy MCP configuration** to copy a JSON snippet for an MCP client. Use **Copy agent setup** to copy a ready-to-send prompt that includes the MCP connection details and a built-in system prompt for safety rules and tool usage. Then save settings and keep MacSteamTool running while the client is connected. Only loopback clients are accepted; requests with unexpected Host or Origin headers are rejected.
 
 ## First launch
 
