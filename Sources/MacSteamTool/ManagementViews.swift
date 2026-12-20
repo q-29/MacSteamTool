@@ -144,6 +144,45 @@ struct SettingsPage: View {
                     }.padding(.top, 8)
                     LibraryFallbackSettings()
                 }
+                Panel {
+                    Text(model.tr("MCP server", "MCP server")).font(.headline)
+                    Toggle(model.tr("Enable built-in MCP server", "Enable built-in MCP server"), isOn: Binding(
+                        get: { model.preferences.mcpEnabled == true },
+                        set: { model.preferences.mcpEnabled = $0 }
+                    ))
+                    Text(model.tr("Exposes local Steam library diagnostics over Streamable HTTP on 127.0.0.1 only. Disabled by default. Save settings to start or stop the server.", "Exposes local Steam library diagnostics over Streamable HTTP on 127.0.0.1 only. Disabled by default. Save settings to start or stop the server.")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        Text(model.tr("Port", "Port")).font(.system(size: 11))
+                        TextField("48765", value: Binding(
+                            get: { model.preferences.mcpPort ?? Preferences.defaultMCPPort },
+                            set: { model.preferences.mcpPort = $0 }
+                        ), format: .number).textFieldStyle(.roundedBorder).frame(width: 86)
+                        Toggle(model.tr("Allow write tool", "Allow write tool"), isOn: Binding(
+                            get: { model.preferences.mcpAllowWrites == true },
+                            set: { model.preferences.mcpAllowWrites = $0 }
+                        )).disabled(model.preferences.mcpEnabled != true)
+                        Spacer()
+                        Text(model.mcpStatus).font(.caption).foregroundStyle(model.mcpEndpoint.isEmpty ? Color.secondary : Color.green)
+                    }
+                    if !model.mcpEndpoint.isEmpty {
+                        HStack {
+                            Text("Endpoint").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(model.mcpEndpoint).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                        }
+                    }
+                    if !model.mcpToken.isEmpty {
+                        HStack {
+                            Text("Bearer token").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(model.mcpToken).font(.system(.caption, design: .monospaced)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+                        }
+                    }
+                    HStack {
+                        Button(model.tr("Copy MCP configuration", "Copy MCP configuration")) { model.copyMCPConfiguration() }.disabled(model.mcpEndpoint.isEmpty)
+                        Button(model.tr("Copy token", "Copy token")) { model.copyMCPToken() }.disabled(model.mcpToken.isEmpty)
+                        Button(model.tr("Regenerate token", "Regenerate token")) { model.rotateMCPToken() }.disabled(model.preferences.mcpEnabled != true)
+                    }
+                    Text(model.tr("Clients authenticate with Authorization: Bearer <token>. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.", "Clients authenticate with Authorization: Bearer <token>. Write tools are off unless allowed above; enabling or disabling a game creates a backup first. Restart Steam after changing a game.")).font(.system(size: 11)).foregroundStyle(.secondary)
+                }
                 DownloadPreferencesPanel()
                 CachePanel()
                 UpdatePanel()

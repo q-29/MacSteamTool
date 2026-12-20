@@ -34,6 +34,14 @@
 
 In **Settings**, manage download sources and caches, check an HTTPS update feed, or import a signed local update. MacSteamTool verifies the update before installing it and keeps the previous app version.
 
+## Built-in MCP server
+
+**Settings → MCP server** can start an opt-in, local-only [Model Context Protocol](https://modelcontextprotocol.io/) endpoint using Streamable HTTP at `http://127.0.0.1:48765/mcp` (configurable port). It is disabled by default and requires `Authorization: Bearer <token>`; the token is stored with owner-only permissions and can be copied or regenerated in Settings.
+
+- **Read-only tools by default.** `get_status`, `list_games`, `get_game`, `diagnose_game`, `storage_report`, and `list_backups` expose library, startup, storage, and backup diagnostics without returning depot keys or tokens.
+- **Optional write tool.** Enable **Allow write tool** to expose `set_game_enabled`, which enables or disables a managed game through the same backed-up transactional path as the app.
+- **Client setup.** Use **Copy MCP configuration** to copy a JSON snippet for an MCP client, then save settings and keep MacSteamTool running while the client is connected. Only loopback clients are accepted; requests with unexpected Host or Origin headers are rejected.
+
 ## First launch
 
 The **Getting started** guide checks whether Steam is installed. If needed, you can download Valve's official client from the guide. Once Steam is installed, the guide automatically shows the runtime choices.

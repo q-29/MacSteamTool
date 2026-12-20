@@ -101,6 +101,10 @@ enum SteamLaunchRequest {
     @Published var needsRestart = false
     @Published var automaticCompatibilityStatus = ""
     @Published var automaticCompatibilityWaiting: [Int] = []
+    @Published var mcpStatus = "Off"
+    @Published var mcpEndpoint = ""
+    @Published var mcpToken = ""
+    var mcpServer: MCPServer?
     var automaticCompatibilityTask: Task<Void, Never>?
     var automaticCompatibilityChecked = Date.distantPast
     var automaticCompatibilityError = ""
@@ -207,6 +211,7 @@ enum SteamLaunchRequest {
         } catch { fail(error) }
         await content.configure(preferredCDN: preferences.preferredCDN)
         busy = false; refresh()
+        restartMCP()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -336,6 +341,9 @@ enum SteamLaunchRequest {
             let feed = preferences.updateFeed?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard feed.isEmpty || AppUpdates.feedURL(feed) != nil else { throw AppFailure("Enter a valid HTTPS update feed") }
             preferences.updateFeed = feed
+            if let port = preferences.mcpPort, !(1024...65535).contains(port) {
+                throw AppFailure(tr("MCP 端口必须在 1024 到 65535 之间", "MCP port must be between 1024 and 65535"))
+            }
             let saved = preferences, defaults = defaults
             run(tr("Save settings", "Save settings"), cancellable: false) {
                 if stopManifest { self.stopManifestMonitor() }
@@ -343,9 +351,70 @@ enum SteamLaunchRequest {
                 self.savedPaths = saved.applying(to: defaults)
                 await self.content.configure(preferredCDN: cdn)
                 self.metadata.removeAll(); self.saveNameRetryAfter.removeAll(); self.metadataTask?.cancel(); self.metadataTask = nil; self.metadataGeneration = UUID(); self.refresh()
+                self.restartMCP()
                 if let result { self.log(self.tr("Lua: copied \(result.copied), identical \(result.identical); original folder retained.", "Lua: copied \(result.copied), identical \(result.identical); original folder retained.")) }
             }
         } catch { fail(error) }
+    }
+    func restartMCP() {
+        mcpServer?.stop()
+        mcpServer = nil
+        mcpEndpoint = ""
+        guard preferences.mcpEnabled == true, !testing else {
+            mcpToken = ""
+            mcpStatus = tr("已关闭", "Off")
+            return
+        }
+        do {
+            let token = try MCPTokenStore.loadOrCreate(paths: paths)
+            mcpToken = token
+            let port = preferences.mcpPort ?? Preferences.defaultMCPPort
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
+            let server = MCPServer(context: MCPTools.Context(
+                paths: paths,
+                allowWrites: preferences.mcpAllowWrites == true,
+                version: version
+            ), port: port, token: token)
+            let bound = try server.start()
+            mcpServer = server
+            mcpEndpoint = "http://127.0.0.1:\(bound)/mcp"
+            mcpStatus = tr("正在运行", "Running")
+        } catch {
+            mcpStatus = tr("出错：\(error.localizedDescription)", "Error: \(error.localizedDescription)")
+            log("MCP: \(error.localizedDescription)")
+        }
+    }
+    func rotateMCPToken() {
+        do {
+            _ = try MCPTokenStore.rotate(paths: paths)
+            restartMCP()
+            log(tr("MCP 访问令牌已重新生成", "MCP bearer token regenerated"))
+        } catch { fail(error) }
+    }
+    func copyMCPToken() {
+        guard !mcpToken.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(mcpToken, forType: .string)
+        log(tr("已复制 MCP 访问令牌", "MCP bearer token copied"))
+    }
+    func copyMCPConfiguration() {
+        guard !mcpEndpoint.isEmpty, !mcpToken.isEmpty else { return }
+        let snippet = """
+        {
+          "mcpServers": {
+            "macsteamtool": {
+              "type": "http",
+              "url": "\(mcpEndpoint)",
+              "headers": {
+                "Authorization": "Bearer \(mcpToken)"
+              }
+            }
+          }
+        }
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(snippet, forType: .string)
+        log(tr("已复制 MCP 客户端配置", "MCP client configuration copied"))
     }
     func chooseImport() {
         let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = true

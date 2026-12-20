@@ -34,6 +34,14 @@
 
 在「设置」中还可以管理下载源与缓存，通过 HTTPS 更新源检查更新，或导入本地签名更新包。应用会在安装前验证更新包，并保留上一版本。
 
+## 内置 MCP 服务器
+
+「设置 → MCP 服务器」可启用仅本机访问的 [Model Context Protocol](https://modelcontextprotocol.io/) 端点，使用 Streamable HTTP，默认地址为 `http://127.0.0.1:48765/mcp`（端口可修改）。默认关闭，并要求 `Authorization: Bearer <token>` 请求头；访问令牌以仅当前用户可读的权限保存，可在设置中复制或重新生成。
+
+- **默认只读工具。** `get_status`、`list_games`、`get_game`、`diagnose_game`、`storage_report` 与 `list_backups` 提供游戏库、启动、存储和备份诊断，不会返回 depot key 或访问令牌。
+- **可选写入工具。** 打开「允许写入工具」后会提供 `set_game_enabled`，通过与应用相同的带备份事务流程启用或停用受管游戏。
+- **客户端配置。** 点击「复制 MCP 配置」可复制供 MCP 客户端使用的 JSON 片段；保存设置后请保持 MacSteamTool 运行。服务器只接受本机回环连接，并拒绝 Host 或 Origin 请求头异常的请求。
+
 ## 第一次打开
 
 「使用指南」会先检查这台 Mac 是否安装了 Steam。如果还没有，可以在指南中下载 Valve 官方客户端。安装完成后会自动显示运行环境选项。

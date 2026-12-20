@@ -53,6 +53,10 @@ public struct Preferences: Codable, Sendable {
     public var downloadMirror: String?
     public var preferredCDN: String?
     public var materialBackground: Bool?
+    public var mcpEnabled: Bool?
+    public var mcpPort: Int?
+    public var mcpAllowWrites: Bool?
+    public static let defaultMCPPort = 48765
     public init() {}
     public func applying(to defaults: AppPaths) -> AppPaths {
         var p = defaults
