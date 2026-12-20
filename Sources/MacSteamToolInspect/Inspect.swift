@@ -143,22 +143,52 @@ import MacSteamToolCore
             print("Achievement schema prepared; only selected app enabled. Restart Steam to apply.")
             return
         }
-        if args.first == "--repair-content-keys", args.count == 2, let id = TextUtil.validID(args[1]) {
+        if args.first == "--repair-content-keys", args.count == 2 {
             let paths = AppPaths()
             let preferences = FileStore.fm.fileExists(atPath: paths.settings.path) ? try FileStore.decode(Preferences.self, at: paths.settings) : Preferences()
             let api = SteamAPI(cache: paths.cache), content = ContentService(api: api, cache: paths.cache)
             let cached = (try? await content.libraryKeys(preferences: preferences, refresh: false)) ?? [:]
-            let result = try await LibraryContentRepair.repair(
-                appID: id, paths: paths, sourceKeys: cached,
-                refreshKeys: { try await content.libraryKeys(preferences: preferences, refresh: true) },
-                appInfo: { try await api.appInfo($0) }
-            )
-            if let backup = result.backup {
-                print("PASS: repaired content keys for AppID \(id); added depots \(result.addedDepotIDs.map(String.init).joined(separator: ", ")); backup \(backup.id). Exit games, restart Steam, then retry the download.")
-            } else {
-                print("Required content keys already present for AppID \(id) (\(result.scope)); no changes.")
+            if args[1] == "preview" || args[1] == "all" {
+                let preview = try await LibraryContentBulkRepair.preview(
+                    paths: paths, sourceKeys: cached,
+                    appInfo: { try await api.compatibilityInfo($0) }
+                )
+                print("Preview: \(preview.items.count) enabled games · \(preview.ready.count) repairable · \(preview.current.count) up to date · \(preview.skipped.count) skipped")
+                for item in preview.items {
+                    switch item.status {
+                    case .ready:
+                        print("REPAIR AppID \(item.appID) \(item.name): added depots \(item.missingDepotIDs.map(String.init).joined(separator: ", "))")
+                    case .current:
+                        print("CURRENT AppID \(item.appID) \(item.name)")
+                    case .skipped:
+                        print("SKIP AppID \(item.appID) \(item.name): \(item.reason)")
+                    }
+                }
+                if args[1] == "preview" { return }
+                let result = try LibraryContentBulkRepair.apply(preview, paths: paths)
+                if let backup = result.backup {
+                    print("PASS: repaired content keys for \(result.repaired.count) game(s); backup \(backup.id). Exit games, restart Steam, then retry the downloads.")
+                    for item in result.repaired {
+                        print("REPAIRED AppID \(item.appID) \(item.name): added depots \(item.addedDepotIDs.map(String.init).joined(separator: ", "))")
+                    }
+                } else {
+                    print("No safe content-key repairs to apply (\(result.currentCount) up to date, \(result.skipped.count) skipped); no changes.")
+                }
+                return
             }
-            return
+            if let id = TextUtil.validID(args[1]) {
+                let result = try await LibraryContentRepair.repair(
+                    appID: id, paths: paths, sourceKeys: cached,
+                    refreshKeys: { try await content.libraryKeys(preferences: preferences, refresh: true) },
+                    appInfo: { try await api.appInfo($0) }
+                )
+                if let backup = result.backup {
+                    print("PASS: repaired content keys for AppID \(id); added depots \(result.addedDepotIDs.map(String.init).joined(separator: ", ")); backup \(backup.id). Exit games, restart Steam, then retry the download.")
+                } else {
+                    print("Required content keys already present for AppID \(id) (\(result.scope)); no changes.")
+                }
+                return
+            }
         }
         if args.first == "--repair-workshop-key", args.count == 2, let id = TextUtil.validID(args[1]) {
             let record = try WorkshopKeys.repair(appID: id, paths: AppPaths())

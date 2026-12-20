@@ -495,6 +495,23 @@ enum SteamLaunchRequest {
         return try await content.libraryKeys(preferences: preferences, refresh: refresh)
     }
 
+    func compatibleLibraryInfo(_ id: Int) async throws -> AppInfo {
+        if let fetch = libraryInfoFetch { return try await fetch(id) }
+        return try await api.compatibilityInfo(id)
+    }
+
+    func previewLibraryContentRepair(progress: @escaping (String) async -> Void = { _ in }) async throws -> LibraryContentBulkPreview {
+        let keys: [Int: String]
+        do { keys = try await libraryKeys(refresh: false) }
+        catch is CancellationError { throw CancellationError() }
+        catch { keys = [:] }
+        return try await LibraryContentBulkRepair.preview(
+            paths: paths, sourceKeys: keys,
+            appInfo: { try await self.compatibleLibraryInfo($0) },
+            progress: progress
+        )
+    }
+
     func addToLibrary(_ id: Int, dlc: Bool, excludingDLC: Set<Int> = []) {
         guard !busy, !games.contains(where: { $0.id == id && $0.enabled }) else { return }
         message = nil

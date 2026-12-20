@@ -146,6 +146,7 @@ struct LibraryPage: View {
     @EnvironmentObject var model: AppModel
     @ViewState<Bool> private var selecting = false
     @ViewState<Set<Int>> private var selected = []
+    @ViewState<Bool> private var showContentKeyRepair = false
     var chosen: [Game] { model.games.filter { selected.contains($0.id) && $0.source != "Steam" } }
     private func selection(_ game: Game) -> some View {
         Toggle("App \(game.id)", isOn: Binding(get: { selected.contains(game.id) }, set: { if $0 { selected.insert(game.id) } else { selected.remove(game.id) } })).toggleStyle(.checkbox).disabled(game.source == "Steam" || model.busy)
@@ -153,7 +154,12 @@ struct LibraryPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             PageHeader(title: model.tr("Your games. One library.", "Your games. One library."), subtitle: model.tr("Manage Lua manifests for native Steam and Windows games.", "Manage Lua manifests for native Steam and Windows games.")) {
-                Button { model.chooseImport() } label: { Label(model.tr("Import manifests", "Import manifests"), systemImage: "plus").padding(.horizontal, 6).padding(.vertical, 5) }.buttonStyle(.borderedProminent).disabled(model.busy)
+                HStack(spacing: 8) {
+                    Button { showContentKeyRepair = true } label: {
+                        Label(model.tr("Repair content keys", "Repair content keys"), systemImage: "key.horizontal").padding(.horizontal, 6).padding(.vertical, 5)
+                    }.disabled(model.busy || !model.games.contains { $0.enabled && $0.source != "Steam" })
+                    Button { model.chooseImport() } label: { Label(model.tr("Import manifests", "Import manifests"), systemImage: "plus").padding(.horizontal, 6).padding(.vertical, 5) }.buttonStyle(.borderedProminent).disabled(model.busy)
+                }
             }
             HStack(spacing: 15) {
                 metric(model.tr("ALL GAMES", "ALL GAMES"), count: model.games.count, icon: "square.stack.3d.up", color: Palette.accent)
@@ -200,6 +206,9 @@ struct LibraryPage: View {
                 Label(model.tr("Automatic backups before changes", "Automatic backups before changes"), systemImage: "clock.arrow.circlepath")
                 Spacer(); Button(model.tr("Export current list", "Export current list")) { model.export(model.visibleGames) }.buttonStyle(.plain).disabled(model.visibleGames.isEmpty || model.busy)
             }.font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+        .sheet(isPresented: $showContentKeyRepair) {
+            BulkContentKeyRepairSheet().environmentObject(model)
         }
     }
     private func metric(_ title: String, count: Int, icon: String, color: Color) -> some View {
