@@ -225,6 +225,60 @@ import Testing
         let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: false, appInfo: { _ in info() }, cachedKeys: { [:] }, refreshKeys: { [:] }, remote: { package([481], extra: "unsupported(480)\n") })
         #expect(!result.complete); #expect(result.warnings.contains { $0.contains("Unconverted") })
     }
+    @Test func fullyKeyedImportSkipsUnavailableOptionalDLCBeforeNetwork() async throws {
+        let main = AppInfo(id: 480, dictionary: [
+            "common": ["name": "Fixture", "oslist": "windows"],
+            "extended": ["listofdlc": "490,491"],
+            "depots": [
+                "481": ["config": ["oslist": "windows"], "manifests": ["public": ["gid": "123"]]],
+                "482": ["config": ["oslist": "windows"], "manifests": ["public": ["gid": "124"]], "dlcappid": 490],
+                "branches": ["public": ["buildid": "1"]]
+            ]
+        ])
+        let validDLC = info(491, depots: [492])
+        let unavailableDLC = AppInfo(id: 490, dictionary: [:])
+        var refreshes = 0, downloads = 0
+        var log: [String] = []
+        let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: true,
+            skipUnavailableDLC: true,
+            appInfo: { id in
+                switch id {
+                case 480: return main
+                case 490: return unavailableDLC
+                case 491: return validDLC
+                default: throw AppFailure("Unexpected metadata request \(id)")
+                }
+            }, cachedKeys: { [481: key, 482: key, 492: key] },
+            refreshKeys: { refreshes += 1; return [:] },
+            remote: { downloads += 1; return package([481]) },
+            remoteFallbacks: [("Unused fallback", { Issue.record("Fully keyed import must skip unavailable DLC before remote sources"); return [] })],
+            progress: { log.append($0) })
+        #expect(result.complete)
+        #expect(result.skippedDLC == [490])
+        #expect(refreshes == 0); #expect(downloads == 0)
+        #expect(log.contains { $0.contains("Local cache check") })
+        #expect(log.contains { $0.contains("AppID 490") && $0.contains("content metadata incomplete") })
+        #expect(log.contains { $0.contains("Check after skipping unavailable optional DLC") })
+        let doc = try document(result)
+        #expect(doc.dlcIDs == [491])
+        #expect(Set(doc.depots.map(\.id)) == [481, 492])
+        #expect(doc.depots.allSatisfy { $0.key == key })
+    }
+
+    @Test func missingOptionalDLCKeyStillRefreshesBeforeAnySkipping() async throws {
+        var refreshes = 0, downloads = 0
+        let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: true,
+            skipUnavailableDLC: true,
+            appInfo: { id in id == 480 ? info(dlc: [490]) : info(490, depots: [491]) },
+            cachedKeys: { [481: key] },
+            refreshKeys: { refreshes += 1; return [491: key] },
+            remote: { downloads += 1; return package([481]) })
+        #expect(result.complete)
+        #expect(result.skippedDLC.isEmpty)
+        #expect(refreshes == 1); #expect(downloads == 0)
+        #expect(Set(try document(result).depots.map(\.id)) == [481, 491])
+    }
+
     @Test func oldSourcePreferenceDoesNotControlAutomaticImport() throws {
         var record = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Preferences())) as? [String: Any])
         record["librarySource"] = "remote"; record["remotePackageMode"] = "direct"

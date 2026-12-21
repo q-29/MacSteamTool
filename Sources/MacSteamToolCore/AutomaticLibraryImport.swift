@@ -38,10 +38,43 @@ public enum AutomaticLibraryImport {
             await contentUpdate(result.content)
             let depots = result.content.flatMap(\.depots)
             await progress("\(stage): \(result.content.count) items · \(depots.filter(\.hasKey).count)/\(depots.count) depots keyed")
-            for item in result.content where !item.missingDepots.isEmpty || !item.metadataKnown {
-                await progress("\(item.isMain ? "Main game" : "DLC") \(item.name) · AppID \(item.id): " +
-                    (item.metadataKnown ? "Missing depot keys \(item.missingDepots.map(String.init).joined(separator: ", "))" : "Content metadata unverified"))
+            for item in result.content where !item.missingDepots.isEmpty || !item.metadataKnown || !item.issues.isEmpty {
+                var details: [String] = []
+                if !item.metadataKnown { details.append("Content metadata unverified") }
+                if !item.issues.isEmpty { details.append(item.issues.joined(separator: "; ")) }
+                if !item.missingDepots.isEmpty { details.append("Missing depot keys \(item.missingDepots.map(String.init).joined(separator: ", "))") }
+                await progress("\(item.isMain ? "Main game" : "DLC") \(item.name) · AppID \(item.id): " + details.joined(separator: " · "))
             }
+        }
+        func skipUnavailableOptionalDLC(_ requirements: LibraryRequirements, keys: [Int: String], remote: LuaDocument?) async throws -> AutomaticLibraryResult? {
+            guard skipUnavailableDLC, includeDLC, let main = requirements.apps.first else { return nil }
+            let skipped = Set(requirements.report(keys: keys, remote: remote).filter(\.isUnavailableOptionalDLC).map(\.id)).intersection(main.dlc)
+            guard !skipped.isEmpty else { return nil }
+            let known = Dictionary(requirements.apps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let scoped: LibraryRequirements
+            do {
+                scoped = try await LibraryRequirements.load(appID, includeDLC: true, context: context,
+                    excludingDLC: excludingDLC.union(skipped), appInfo: { id in
+                        if let info = known[id] { return info }
+                        return try await appInfo(id)
+                    }, progress: { _ in })
+            } catch {
+                try Task.checkCancellation()
+                if error is CancellationError { throw error }
+                return nil
+            }
+            var reduced = scoped.result(keys: keys, remote: remote)
+            if reduced.complete || (reduced.warnings == [LuaDocument.versionPinNotice] && !scoped.depotIDs.isEmpty) {
+                reduced.skippedDLC = skipped
+                await report(reduced, stage: "Check after skipping unavailable optional DLC")
+                return reduced
+            }
+            return nil
+        }
+        func skipIfFullyKeyed(_ requirements: LibraryRequirements, _ keys: [Int: String]) async throws -> AutomaticLibraryResult? {
+            let valid = Set(keys.filter { TextUtil.validKey($0.value) }.keys)
+            guard requirements.depotIDs.isSubset(of: valid) else { return nil }
+            return try await skipUnavailableOptionalDLC(requirements, keys: keys, remote: nil)
         }
         var keys: [Int: String] = [:]
         if let requirements {
@@ -50,6 +83,7 @@ public enum AutomaticLibraryImport {
             var candidate = requirements.result(keys: keys)
             await report(candidate, stage: "Local cache check")
             if candidate.complete { return candidate }
+            if let skipped = try await skipIfFullyKeyed(requirements, keys) { return skipped }
 
             let missing = requirements.depotIDs.subtracting(keys.filter { TextUtil.validKey($0.value) }.keys)
             if let steamCachedKeys, !missing.isEmpty {
@@ -63,6 +97,7 @@ public enum AutomaticLibraryImport {
                     candidate = requirements.result(keys: keys)
                     await report(candidate, stage: "Steam local depot cache")
                     if candidate.complete { return candidate }
+                    if let skipped = try await skipIfFullyKeyed(requirements, keys) { return skipped }
                 } catch {
                     try Task.checkCancellation()
                     if error is CancellationError { throw error }
@@ -79,6 +114,7 @@ public enum AutomaticLibraryImport {
             candidate = requirements.result(keys: keys)
             await report(candidate, stage: "Check after key refresh")
             if candidate.complete { return candidate }
+            if let skipped = try await skipIfFullyKeyed(requirements, keys) { return skipped }
         }
 
         var sources: [RemoteSource] = [("Remote ZIP", remote)]
@@ -135,23 +171,8 @@ public enum AutomaticLibraryImport {
             }
         }
         try Task.checkCancellation()
-        if skipUnavailableDLC, includeDLC, let requirements, let main = requirements.apps.first {
-            let reports = remoteResult?.content ?? requirements.report(keys: keys)
-            let skipped = Set(reports.filter(\.isUnavailableOptionalDLC).map(\.id)).intersection(main.dlc)
-            if !skipped.isEmpty {
-                let known = Dictionary(requirements.apps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-                let scoped = try await LibraryRequirements.load(appID, includeDLC: true, context: context,
-                    excludingDLC: excludingDLC.union(skipped), appInfo: { id in
-                        if let info = known[id] { return info }
-                        return try await appInfo(id)
-                    }, progress: progress)
-                var reduced = scoped.result(keys: keys, remote: remoteDocument)
-                if reduced.complete || (reduced.warnings == [LuaDocument.versionPinNotice] && !scoped.depotIDs.isEmpty) {
-                    reduced.skippedDLC = skipped
-                    await report(reduced, stage: "Check after skipping unavailable optional DLC")
-                    return reduced
-                }
-            }
+        if let requirements, let skipped = try await skipUnavailableOptionalDLC(requirements, keys: keys, remote: remoteDocument) {
+            return skipped
         }
         if var result = remoteResult {
             result.warnings = Array(Set(result.warnings + failures)).sorted()
