@@ -81,7 +81,11 @@ struct GameDetailView: View {
                 if game.source != "Steam" { Button(model.tr("Remove game…", "Remove game…"), role: .destructive) { model.requestGameRemoval([game]); dismiss() } }
                 Spacer(); Button(model.tr("Export", "Export")) { model.export([game]) }
                 if game.source != "Steam" { Button(game.enabled ? model.tr("Disable", "Disable") : model.tr("Enable", "Enable")) { model.toggle(game); dismiss() }.disabled(model.busy) }
-                Button(model.tr("Launch game", "Launch game")) { model.launchGame(game) }.buttonStyle(.borderedProminent)
+                if game.installed == nil {
+                    Button(model.tr("Download / Install", "Download / Install")) { model.installGame(game) }.buttonStyle(.borderedProminent).disabled(model.busy)
+                } else {
+                    Button(model.tr("Launch game", "Launch game")) { model.launchGame(game) }.buttonStyle(.borderedProminent).disabled(model.busy)
+                }
             }.padding(20)
         }.frame(width: 780, height: 650)
             .presentSteamWebLinks()

@@ -47,10 +47,14 @@ import Testing
         model.setRuntimePaths(paths)
         model.preferences.automaticallyPrepareAchievements = false
         var launches: [URL?] = []
+        var steamReady = false
         model.openSteamApplication = { application, url in
             #expect(application == paths.steamApp)
             launches.append(url)
+            if url == nil { steamReady = true }
         }
+        model.isSteamReady = { steamReady }
+        model.waitForSteamReady = { steamReady = true; return true }
         model.testing = false
         model.runtimePreparation.steamRunning = { false }
         model.runtimePreparation.inspect = { throw AppFailure("Unsupported integration profile") }
@@ -58,13 +62,76 @@ import Testing
         #expect(model.runtimePreparation.state == .failed("Unsupported integration profile"))
         model.launchSteam()
         await model.operation?.value
-        let game = Game(id: 480, name: "Fixture", enabled: true)
+        let installed = InstalledGame(id: 480, name: "Fixture", library: home,
+                                      folder: home.appendingPathComponent("Fixture"),
+                                      buildID: "1", bytes: 0, depots: [:])
+        let game = Game(id: 480, name: "Fixture", enabled: true, installed: installed)
         model.games = [game]
         model.launchGame(game)
         await model.operation?.value
         model.openSteamClientURL("steam://nav/games")
         await model.operation?.value
-        #expect(launches.map { $0?.absoluteString } == [nil, "steam://rungameid/480", "steam://nav/games"])
+        let uninstalled = Game(id: 1237970, name: "Uninstalled Fixture", enabled: true)
+        model.launchGame(uninstalled)
+        #expect(launches.count == 3)
+        model.installGame(uninstalled)
+        await model.operation?.value
+        #expect(launches.map { $0?.absoluteString } == [nil, "steam://rungameid/480", "steam://nav/games", "steam://install/1237970"])
+    }
+
+    @Test func coldSteamURLOpensAppBeforeWaitingAndDelivering() async throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = AppModel(fixtureHome: home)
+        let app = home.appendingPathComponent("Steam.app")
+        var events: [String] = []
+        var ready = false
+        model.openSteamApplication = { _, url in
+            events.append(url.map { "url \($0.absoluteString)" } ?? "open")
+            if url == nil { ready = true }
+        }
+        model.isSteamReady = { ready }
+        model.waitForSteamReady = {
+            events.append("wait")
+            ready = true
+            return true
+        }
+        try await model.openSteamURL(URL(string: "steam://rungameid/480")!, at: app)
+        #expect(events == ["open", "wait", "url steam://rungameid/480"])
+    }
+
+    @Test func readySteamReceivesURLWithoutOpeningAppFirst() async throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = AppModel(fixtureHome: home)
+        let app = home.appendingPathComponent("Steam.app")
+        var events: [String] = []
+        model.openSteamApplication = { _, url in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
+        model.isSteamReady = { true }
+        model.waitForSteamReady = { Issue.record("Steam is already ready"); return false }
+        try await model.openSteamURL(URL(string: "steam://nav/games")!, at: app)
+        #expect(events == ["url steam://nav/games"])
+    }
+
+    @Test func coldSteamURLFailsIfSteamNeverBecomesReady() async {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = AppModel(fixtureHome: home)
+        let app = home.appendingPathComponent("Steam.app")
+        var events: [String] = []
+        model.openSteamApplication = { _, url in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
+        model.isSteamReady = { false }
+        model.waitForSteamReady = {
+            events.append("wait")
+            return false
+        }
+        do {
+            try await model.openSteamURL(URL(string: "steam://install/1237970")!, at: app)
+            Issue.record("Expected readiness timeout")
+        } catch {
+            #expect(error.localizedDescription.contains("Steam did not finish opening"))
+        }
+        #expect(events == ["open", "wait"])
     }
 
     @Test func guideSteamInstallStagesLeadToBackendChoice() {

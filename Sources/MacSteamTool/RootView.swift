@@ -241,6 +241,11 @@ struct GameCard: View {
                     Menu {
                         Button(model.tr("Details", "Details")) { model.selectedGame = game }
                         SaveManagerShortcut(appID: game.id)
+                        if game.installed == nil {
+                            Button(model.tr("Download / Install", "Download / Install")) { model.installGame(game) }.disabled(model.busy)
+                        } else {
+                            Button(model.tr("Launch game", "Launch game")) { model.launchGame(game) }.disabled(model.busy)
+                        }
                         Button(model.tr("Open in Steam", "Open in Steam")) { model.openSteamClientURL("steam://nav/games/details/\(game.id)") }
                         if game.source != "Steam" { Button(game.enabled ? model.tr("Disable", "Disable") : model.tr("Enable", "Enable")) { model.toggle(game) } }
                         Button(model.tr("Export", "Export")) { model.export([game]) }

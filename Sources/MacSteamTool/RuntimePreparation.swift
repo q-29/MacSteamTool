@@ -161,7 +161,7 @@ extension AppModel {
                 throw AppFailure("Recover the interrupted installation in Diagnostics and recovery first")
             }
             switch request {
-            case .url(let url): try await self.openSteamApplication(selected.steamApp, url)
+            case .url(let url): try await self.openSteamURL(url, at: selected.steamApp)
             case .client: try await self.launchPreparedSteam(at: selected.steamApp)
             case .game(let id): try await self.launchPreparedGame(id, at: selected.steamApp)
             }

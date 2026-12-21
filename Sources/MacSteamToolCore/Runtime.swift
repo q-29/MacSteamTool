@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import CoreGraphics
 import Darwin
 
 public struct RuntimeStatus: Sendable {
@@ -78,6 +79,41 @@ public enum SteamProcesses {
         }.sorted()
     }
     public static var isRunning: Bool { !pids().isEmpty }
+
+    /// A normal on-screen window owned by steam_osx indicates the client finished
+    /// bootstrapping and is ready to receive a Steam URL. Cold-starting Steam with
+    /// a URL before this point can make the client exit during login.
+    public static func hasVisibleMainWindow() -> Bool {
+        let running = Set(pids())
+        guard !running.isEmpty,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        return windows.contains { window in
+            guard let owner = (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                  running.contains(owner),
+                  (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  let bounds = window[kCGWindowBounds as String] as? [String: Any],
+                  let width = (bounds["Width"] as? NSNumber)?.doubleValue,
+                  let height = (bounds["Height"] as? NSNumber)?.doubleValue else { return false }
+            return width >= 400 && height >= 300
+        }
+    }
+
+    public static func waitUntilReady(timeout: Duration = .seconds(60), poll: Duration = .milliseconds(200), stableFor: Duration = .seconds(1)) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        var readySince: ContinuousClock.Instant?
+        while clock.now < deadline {
+            if Task.isCancelled { return false }
+            if hasVisibleMainWindow() {
+                if let readySince, clock.now - readySince >= stableFor { return true }
+                if readySince == nil { readySince = clock.now }
+            } else {
+                readySince = nil
+            }
+            try? await Task.sleep(for: poll)
+        }
+        return false
+    }
 }
 
 public struct RuntimeEvidence: Sendable {
