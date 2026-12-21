@@ -68,6 +68,15 @@ struct LibraryRequirements {
                         }
                         source = cache[sourceID]!
                         guard let original = (source.depots + (source.sharedDepots ?? [])).first(where: { $0.id == depot.id }) else {
+                            // A few shared sources (for example restricted Config apps)
+                            // return no depot metadata at all. Accept the manifest that
+                            // the requesting app publishes for this depot when present.
+                            if source.depots.isEmpty, (source.sharedDepots ?? []).isEmpty, source.declaresDepots != true,
+                               let value = manifest(depot, branch: context.branch) {
+                                depot.manifest = value
+                                result.notes.append("Depot \(depot.id) uses AppID \(app.id) manifest; shared source AppID \(sourceID) has no depot metadata")
+                                break
+                            }
                             throw AppFailure("Depot missing from shared source")
                         }
                         // The owner stays the requesting app/DLC; mounting

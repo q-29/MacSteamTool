@@ -159,6 +159,37 @@ import Testing
         let result = try await AutomaticLibraryImport.resolve(appID: 480, includeDLC: false, appInfo: { id in if id == 460 { throw AppFailure("Offline") }; return game }, cachedKeys: { [481: key, 482: key] }, refreshKeys: { [:] }, remote: { [ImportFile(name: "480.lua", data: Data("addappid(480)".utf8))] })
         #expect(!result.complete); #expect(result.warnings.contains { $0.contains("482") && $0.contains("unverified") })
     }
+    @Test func sharedDepotFromSourceWithoutDepotMetadataUsesRequestingAppManifest() async throws {
+        var eaInstaller = depot(manifests: ["public": ["gid": "477702137572216299"]])
+        eaInstaller["depotfromapp"] = "3340990"
+        let game = info(1237970, depots: ["1237971": depot(), "3340991": eaInstaller])
+        let source = AppInfo(id: 3340990, dictionary: [
+            "common": ["name": "EA APP Installer", "oslist": "windows", "type": "Config"]
+        ])
+        let result = try await AutomaticLibraryImport.resolve(
+            appID: game.id, includeDLC: false,
+            appInfo: { $0 == game.id ? game : source },
+            cachedKeys: { [1237971: key, 3340991: key] },
+            refreshKeys: { Issue.record("Resolved shared content should be complete"); return [:] },
+            remote: { [] }
+        )
+        #expect(result.complete)
+        #expect(try ids(result) == [1237971, 3340991])
+        #expect(result.notes.contains { $0.contains("3340991") && $0.contains("3340990") })
+        #expect(result.warnings.isEmpty)
+    }
+    @Test func sharedDepotMissingFromDeclaredSourceStillCannotPass() async throws {
+        let game = info(depots: ["481": depot(), "482": ["depotfromapp": "460"]])
+        let source = info(460, depots: ["483": depot()])
+        let result = try await AutomaticLibraryImport.resolve(
+            appID: 480, includeDLC: false,
+            appInfo: { $0 == 480 ? game : source },
+            cachedKeys: { [481: key, 482: key] }, refreshKeys: { [:] },
+            remote: { [ImportFile(name: "480.lua", data: Data("addappid(480)".utf8))] }
+        )
+        #expect(!result.complete)
+        #expect(result.warnings.contains { $0.contains("482") && $0.contains("unverified") })
+    }
     @Test func sharedSourceCycleDoesNotLoopOrPass() async throws {
         let game = info(depots: ["481": depot(), "482": ["depotfromapp": "460"]])
         let source = info(460, depots: ["482": ["depotfromapp": "480"]])
