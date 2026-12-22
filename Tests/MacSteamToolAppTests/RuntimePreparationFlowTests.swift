@@ -155,6 +155,13 @@ import Testing
         #expect(!SteamProcesses.loginSucceeded(started: started, logModified: started.addingTimeInterval(3), log: successBeforeNewSession))
     }
 
+    @Test func processStartDateReadsKernelTimestamp() throws {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let started = try #require(SteamProcesses.startDate(pid))
+        #expect(abs(started.timeIntervalSinceNow) < 3600)
+        #expect(SteamProcesses.startDate(Int32.max) == nil)
+    }
+
     @Test func coldSteamURLFailsIfSteamNeverBecomesReady() async {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }

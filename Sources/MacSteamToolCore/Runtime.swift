@@ -104,8 +104,15 @@ public enum SteamProcesses {
         }
         return session.contains(loginSuccessMarker)
     }
+    static func startDate(_ pid: Int32) -> Date? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        let seconds = Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1_000_000
+        return seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
+    }
     public static func loginSucceeded(paths: AppPaths) -> Bool {
-        let starts = clientPIDs().compactMap { NSRunningApplication(processIdentifier: $0)?.launchDate }
+        let starts = clientPIDs().compactMap { startDate($0) }
         guard let started = starts.min() else { return false }
         let logURL = loginLog(in: paths)
         guard let attributes = try? FileStore.fm.attributesOfItem(atPath: logURL.path),
