@@ -65,6 +65,11 @@ public struct RuntimeStatus: Sendable {
 /// Steam registers the overlay under the same bundle ID; LaunchServices may also
 /// return a stale main entry with PID -1 after the bootstrapper hands off.
 public enum SteamProcesses {
+    static func executablePath(_ pid: Int32) -> String? {
+        var path = [CChar](repeating: 0, count: 4096 /* PROC_PIDPATHINFO_MAXSIZE = 4 * MAXPATHLEN */)
+        let length = path.withUnsafeMutableBytes { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) }
+        return length > 0 ? String(cString: path) : nil
+    }
     public static func pids() -> [Int32] {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return [] }
@@ -73,12 +78,44 @@ public enum SteamProcesses {
         guard found > 0 else { return [] }
         return pids.prefix(min(Int(found), pids.count)).filter { pid in
             guard pid > 0 else { return false }
-            var path = [CChar](repeating: 0, count: 4096 /* PROC_PIDPATHINFO_MAXSIZE = 4 * MAXPATHLEN */)
-            let length = path.withUnsafeMutableBytes { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) }
-            return length > 0 && String(cString: path).hasSuffix("/steam_osx")
+            return executablePath(pid)?.hasSuffix("/steam_osx") == true
         }.sorted()
     }
     public static var isRunning: Bool { !pids().isEmpty }
+    public static func clientPIDs() -> [Int32] {
+        pids().filter { pid in
+            executablePath(pid).map(SteamClientLauncher.isClientExecutable) == true
+        }
+    }
+
+    public static let loginSuccessMarker = "SetLoginState: Success - OK"
+    public static func loginLog(in paths: AppPaths) -> URL {
+        paths.steam.appendingPathComponent("logs/steamui_login.txt")
+    }
+    /// The log is shared by every launch, so only a success line in the newest
+    /// session block—and written after the current client process started—counts.
+    public static func loginSucceeded(started: Date, logModified: Date?, log: String?) -> Bool {
+        guard let logModified, logModified >= started, let log else { return false }
+        let session: Substring
+        if let block = log.range(of: "Client version:", options: .backwards) {
+            session = log[block.lowerBound...]
+        } else {
+            session = log[...]
+        }
+        return session.contains(loginSuccessMarker)
+    }
+    public static func loginSucceeded(paths: AppPaths) -> Bool {
+        let starts = clientPIDs().compactMap { NSRunningApplication(processIdentifier: $0)?.launchDate }
+        guard let started = starts.min() else { return false }
+        let logURL = loginLog(in: paths)
+        guard let attributes = try? FileStore.fm.attributesOfItem(atPath: logURL.path),
+              let modified = attributes[.modificationDate] as? Date,
+              let text = try? FileStore.text(logURL) else { return false }
+        return loginSucceeded(started: started, logModified: modified, log: text)
+    }
+    public static func isReady(paths: AppPaths) -> Bool {
+        hasVisibleMainWindow() && loginSucceeded(paths: paths)
+    }
 
     /// A normal on-screen window owned by steam_osx indicates the client finished
     /// bootstrapping and is ready to receive a Steam URL. Cold-starting Steam with
@@ -98,13 +135,19 @@ public enum SteamProcesses {
         }
     }
 
-    public static func waitUntilReady(timeout: Duration = .seconds(60), poll: Duration = .milliseconds(200), stableFor: Duration = .seconds(1)) async -> Bool {
+    public static func waitUntilReady(paths: AppPaths, timeout: Duration = .seconds(60), poll: Duration = .milliseconds(200), stableFor: Duration = .seconds(1)) async -> Bool {
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
         var readySince: ContinuousClock.Instant?
+        var sawProcess = false
         while clock.now < deadline {
             if Task.isCancelled { return false }
-            if hasVisibleMainWindow() {
+            if pids().isEmpty {
+                if sawProcess { return false }
+            } else {
+                sawProcess = true
+            }
+            if isReady(paths: paths) {
                 if let readySince, clock.now - readySince >= stableFor { return true }
                 if readySince == nil { readySince = clock.now }
             } else {

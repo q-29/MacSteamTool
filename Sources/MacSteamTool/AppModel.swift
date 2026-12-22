@@ -57,18 +57,21 @@ enum SteamLaunchRequest {
         guard let app = GuideEnvironment.locateSteam(preferred: paths.steamApp) else {
             throw AppFailure(tr("Steam could not be found. Install Steam and sign in.", "Steam could not be found. Install Steam and sign in."))
         }
-        try await openSteamApplication(app, nil)
+        try await openSteamApplication(app, nil, paths)
     }
-    var openSteamApplication: (URL, URL?) async throws -> Void = { app, url in
-        let configuration = NSWorkspace.OpenConfiguration()
+    var openSteamApplication: (URL, URL?, AppPaths) async throws -> Void = { app, url, paths in
         if let url {
+            let configuration = NSWorkspace.OpenConfiguration()
             _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
+        } else if let launch = SteamClientLauncher.configuration(application: app, paths: paths) {
+            try SteamClientLauncher.run(launch)
         } else {
+            let configuration = NSWorkspace.OpenConfiguration()
             _ = try await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
         }
     }
-    var isSteamReady: () -> Bool = { SteamProcesses.hasVisibleMainWindow() }
-    var waitForSteamReady: () async -> Bool = { await SteamProcesses.waitUntilReady() }
+    var isSteamReady: (AppPaths) -> Bool = { SteamProcesses.isReady(paths: $0) }
+    var waitForSteamReady: (AppPaths) async -> Bool = { await SteamProcesses.waitUntilReady(paths: $0) }
     @Published var availableUpdate: SignedUpdate?
     @Published var preparedUpdate: PreparedUpdate?
     @Published var updateStatus = ""
@@ -581,7 +584,7 @@ enum SteamLaunchRequest {
         if let task = automaticCompatibilityTask { await task.value }
         let report = try await AutomaticCompatibility.process(paths: paths) { id in try await self.api.compatibilityInfo(id) }
         publishAutomaticCompatibility(report)
-        try await openSteamApplication(application ?? OneClickSetup.resolveSteamPath(paths).steamApp, nil)
+        try await openSteamApplication(application ?? OneClickSetup.resolveSteamPath(paths).steamApp, nil, paths)
     }
     func reconcileAutomaticCompatibility(force: Bool = false) {
         guard !testing, !busy, automaticCompatibilityTask == nil,
@@ -641,19 +644,20 @@ enum SteamLaunchRequest {
         guard !report.waitingForSteam.contains(appID) else { throw AppFailure("Restart Steam to apply the game's compatibility settings") }
         try await openSteamURL(URL(string: "steam://rungameid/\(appID)")!, at: application)
     }
-    /// Deliver a Steam URL without cold-starting the client with it. Opening Steam
-    /// with a URL while it is still booting can make Steam exit during login; open
-    /// the app first, wait for its window, then hand the URL to the running client.
+    /// Deliver a Steam URL only after the client has finished signing in. Opening
+    /// Steam with a URL while it is still booting can make Steam reject the URL
+    /// or exit during login; start the client first, wait for login completion,
+    /// then hand the URL to the running client.
     func openSteamURL(_ url: URL, at application: URL) async throws {
-        if isSteamReady() {
-            try await openSteamApplication(application, url)
+        if isSteamReady(paths) {
+            try await openSteamApplication(application, url, paths)
             return
         }
-        try await openSteamApplication(application, nil)
-        guard await waitForSteamReady() else {
+        try await openSteamApplication(application, nil, paths)
+        guard await waitForSteamReady(paths) else {
             throw AppFailure(tr("Steam did not finish opening. Wait for Steam to finish updating or signing in, then try again.", "Steam did not finish opening. Wait for Steam to finish updating or signing in, then try again."))
         }
-        try await openSteamApplication(application, url)
+        try await openSteamApplication(application, url, paths)
     }
     func installGame(_ game: Game) {
         guard game.installed == nil else { return }

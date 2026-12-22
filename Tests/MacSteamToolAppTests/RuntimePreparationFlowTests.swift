@@ -48,13 +48,13 @@ import Testing
         model.preferences.automaticallyPrepareAchievements = false
         var launches: [URL?] = []
         var steamReady = false
-        model.openSteamApplication = { application, url in
+        model.openSteamApplication = { application, url, _ in
             #expect(application == paths.steamApp)
             launches.append(url)
             if url == nil { steamReady = true }
         }
-        model.isSteamReady = { steamReady }
-        model.waitForSteamReady = { steamReady = true; return true }
+        model.isSteamReady = { _ in steamReady }
+        model.waitForSteamReady = { _ in steamReady = true; return true }
         model.testing = false
         model.runtimePreparation.steamRunning = { false }
         model.runtimePreparation.inspect = { throw AppFailure("Unsupported integration profile") }
@@ -86,12 +86,12 @@ import Testing
         let app = home.appendingPathComponent("Steam.app")
         var events: [String] = []
         var ready = false
-        model.openSteamApplication = { _, url in
+        model.openSteamApplication = { _, url, _ in
             events.append(url.map { "url \($0.absoluteString)" } ?? "open")
             if url == nil { ready = true }
         }
-        model.isSteamReady = { ready }
-        model.waitForSteamReady = {
+        model.isSteamReady = { _ in ready }
+        model.waitForSteamReady = { _ in
             events.append("wait")
             ready = true
             return true
@@ -106,11 +106,53 @@ import Testing
         let model = AppModel(fixtureHome: home)
         let app = home.appendingPathComponent("Steam.app")
         var events: [String] = []
-        model.openSteamApplication = { _, url in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
-        model.isSteamReady = { true }
-        model.waitForSteamReady = { Issue.record("Steam is already ready"); return false }
+        model.openSteamApplication = { _, url, _ in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
+        model.isSteamReady = { _ in true }
+        model.waitForSteamReady = { _ in Issue.record("Steam is already ready"); return false }
         try await model.openSteamURL(URL(string: "steam://nav/games")!, at: app)
         #expect(events == ["url steam://nav/games"])
+    }
+
+    @Test func clientLauncherUsesAppBundleClientAndBundleEnvironment() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        var paths = AppPaths(home: home)
+        paths.steamApp = home.appendingPathComponent("Applications/Steam.app")
+        let client = paths.steam.appendingPathComponent(SteamClientLauncher.clientRelativePath)
+        try FileStore.mkdir(client.deletingLastPathComponent())
+        try FileStore.write(Data(), to: client)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: client.path)
+        let info: [String: Any] = ["CFBundleIdentifier": NativeSteamBootstrap.bundleIdentifier, "CFBundleExecutable": "steam_osx",
+                    "LSEnvironment": ["DYLD_INSERT_LIBRARIES": "/tmp/macsteam.dylib", "FLUENT_CLOUD_ROOT": paths.data.path]]
+        try FileStore.write(PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0),
+                            to: paths.steamApp.appendingPathComponent("Contents/Info.plist"))
+        let configuration = try #require(SteamClientLauncher.configuration(application: paths.steamApp, paths: paths,
+                                                                            baseEnvironment: ["HOME": "/Users/test", "DYLD_INSERT_LIBRARIES": "/old.dylib"]))
+        #expect(configuration.executable == client)
+        #expect(configuration.environment["DYLD_INSERT_LIBRARIES"] == "/tmp/macsteam.dylib")
+        #expect(configuration.environment["FLUENT_CLOUD_ROOT"] == paths.data.path)
+        #expect(configuration.environment["HOME"] == "/Users/test")
+        try FileManager.default.removeItem(at: client)
+        #expect(SteamClientLauncher.configuration(application: paths.steamApp, paths: paths) == nil)
+    }
+
+    @Test func loginReadinessRequiresSuccessFromCurrentClientSession() {
+        let started = Date(timeIntervalSince1970: 1000)
+        let readyLog = """
+        [2026-12-21 20:29:16] Client version: 1797451042
+        [2026-12-21 20:29:18] [ WaitingForLibraryReady ] SetLoginState: Success - OK
+        """
+        #expect(SteamProcesses.loginSucceeded(started: started, logModified: started.addingTimeInterval(2), log: readyLog))
+        #expect(!SteamProcesses.loginSucceeded(started: started, logModified: started.addingTimeInterval(-1), log: readyLog))
+        #expect(!SteamProcesses.loginSucceeded(started: started, logModified: nil, log: readyLog))
+        let relogin = readyLog + "\n[2026-12-21 20:30:00] Client version: 1797451042\n[2026-12-21 20:30:01] [ None ] Starting login\n"
+        #expect(!SteamProcesses.loginSucceeded(started: started, logModified: started.addingTimeInterval(3), log: relogin))
+        let successBeforeNewSession = """
+        [2026-12-21 20:29:18] [ WaitingForLibraryReady ] SetLoginState: Success - OK
+        [2026-12-21 20:30:00] Client version: 1797451042
+        [2026-12-21 20:30:01] [ WaitingForNetwork ] SetLoginState: WaitingForNetwork - OK
+        """
+        #expect(!SteamProcesses.loginSucceeded(started: started, logModified: started.addingTimeInterval(3), log: successBeforeNewSession))
     }
 
     @Test func coldSteamURLFailsIfSteamNeverBecomesReady() async {
@@ -119,9 +161,9 @@ import Testing
         let model = AppModel(fixtureHome: home)
         let app = home.appendingPathComponent("Steam.app")
         var events: [String] = []
-        model.openSteamApplication = { _, url in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
-        model.isSteamReady = { false }
-        model.waitForSteamReady = {
+        model.openSteamApplication = { _, url, _ in events.append(url.map { "url \($0.absoluteString)" } ?? "open") }
+        model.isSteamReady = { _ in false }
+        model.waitForSteamReady = { _ in
             events.append("wait")
             return false
         }
